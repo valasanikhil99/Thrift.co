@@ -12,6 +12,7 @@ import Checkout from './pages/Checkout';
 import Admin from './pages/Admin';
 import OrderHistory from './pages/OrderHistory';
 import ProtectedRoute from './components/ProtectedRoute';
+import AIStylist from './components/AIStylist';
 
 function App() {
   return (
@@ -46,6 +47,10 @@ function App() {
                 } />
               </Routes>
             </main>
+            
+            {/* AI Stylist Widget - Available on all pages */}
+            <AIStylist />
+
             <footer className="bg-primary text-white py-20 mt-auto">
               <div className="max-w-7xl mx-auto px-4 grid grid-cols-1 md:grid-cols-4 gap-12 mb-16 text-center md:text-left">
                 <div className="md:col-span-2">

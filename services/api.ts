@@ -27,7 +27,7 @@ let mockProducts: Product[] = [
     price: 1499,
     discountPrice: 1299,
     sizes: ['S', 'M', 'L', 'XL'],
-    images: ['https://picsum.photos/400/500?random=1'],
+    images: ['https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=800&q=80'],
     stock: 50,
     description: 'A premium cotton t-shirt for everyday luxury.',
     isNewArrival: true,
@@ -39,7 +39,7 @@ let mockProducts: Product[] = [
     category: 'Jackets',
     price: 4999,
     sizes: ['M', 'L', 'XL'],
-    images: ['https://picsum.photos/400/500?random=2'],
+    images: ['https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=800&q=80'],
     stock: 5, // Low stock demo
     description: 'Rugged yet stylish denim jacket.',
     isBestSeller: true,
@@ -51,11 +51,57 @@ let mockProducts: Product[] = [
     category: 'Pants',
     price: 2499,
     sizes: ['30', '32', '34', '36'],
-    images: ['https://picsum.photos/400/500?random=3'],
+    images: ['https://images.unsplash.com/photo-1473966968600-fa801b869a1a?auto=format&fit=crop&w=800&q=80'],
     stock: 35,
     description: 'Perfectly tailored chinos for office or casual wear.',
     status: 'ACTIVE'
   },
+  {
+    _id: '4',
+    name: 'Realtree Cargo Trackpants',
+    category: 'Pants',
+    price: 3299,
+    sizes: ['M', 'L', 'XL'],
+    images: ['https://images.unsplash.com/photo-1552346154-21d32810aba3?auto=format&fit=crop&w=800&q=80'],
+    stock: 12,
+    description: 'Vintage 2000s Realtree camo trackpants with cargo pockets.',
+    isNewArrival: true,
+    status: 'ACTIVE'
+  },
+  {
+    _id: '5',
+    name: 'Vintage Leather Racer',
+    category: 'Jackets',
+    price: 15999,
+    sizes: ['L'],
+    images: ['https://images.unsplash.com/photo-1551028719-00167b16eac5?auto=format&fit=crop&w=800&q=80'],
+    stock: 1,
+    description: 'Authentic 90s heavy leather racing jacket. Distressed condition.',
+    status: 'ACTIVE'
+  },
+  {
+    _id: '6',
+    name: 'Heavyweight Cotton Shorts',
+    category: 'Shorts',
+    price: 1899,
+    sizes: ['M', 'L'],
+    images: ['https://images.unsplash.com/photo-1591195853828-11db59a44f6b?auto=format&fit=crop&w=800&q=80'],
+    stock: 25,
+    description: 'Essential summer shorts in premium french terry.',
+    status: 'ACTIVE'
+  },
+  {
+    _id: '7',
+    name: 'Mohair Knit Sweater',
+    category: 'Sweaters',
+    price: 4599,
+    sizes: ['S', 'M', 'L'],
+    images: ['https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?auto=format&fit=crop&w=800&q=80'],
+    stock: 8,
+    description: 'Fuzzy mohair blend sweater in gradient colorway.',
+    isBestSeller: true,
+    status: 'ACTIVE'
+  }
 ];
 
 let mockCategories: Category[] = [
@@ -129,6 +175,24 @@ export const loginUser = async (email: string, password: string): Promise<User> 
   }
   const { data } = await api.post('/users/login', { email, password });
   return data;
+};
+
+export const loginWithGoogle = async (token: string): Promise<User> => {
+  if (USE_MOCK_API) {
+    return new Promise((resolve) => {
+      setTimeout(() => {
+        resolve({
+          _id: 'g_user_' + Date.now(),
+          name: 'Google User',
+          email: 'google_user@thrift.co',
+          role: 'USER',
+          token: 'mock_google_jwt_token'
+        });
+      }, 1000);
+    });
+  }
+  const { data } = await api.post('/auth/google', { token });
+  return data.user ? { ...data.user, token: data.token } : data;
 };
 
 export const createRazorpayOrder = async (amount: number): Promise<any> => {

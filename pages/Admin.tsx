@@ -1,6 +1,8 @@
+
 import React, { useEffect, useState } from 'react';
 import { fetchAllOrders, updateOrderStatus, fetchProducts, adminSaveProduct, adminDeleteProduct, fetchCategories } from '../services/api';
 import { Order, Product, Category } from '../types';
+import { generateProductDescription } from '../services/gemini';
 import { 
   Package, 
   LayoutDashboard, 
@@ -25,7 +27,8 @@ import {
   CreditCard,
   Hash,
   Phone,
-  ClipboardCheck
+  ClipboardCheck,
+  Sparkles
 } from 'lucide-react';
 
 type AdminTab = 'overview' | 'products' | 'orders' | 'categories' | 'users' | 'settings';
@@ -41,6 +44,7 @@ const Admin = () => {
   const [showProductModal, setShowProductModal] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Partial<Product> | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [isGeneratingAI, setIsGeneratingAI] = useState(false);
 
   // Orders State
   const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
@@ -70,6 +74,30 @@ const Admin = () => {
       console.error(err);
     } finally {
       setLoading(false);
+    }
+  };
+
+  // --- AI Handler ---
+  const handleAIGenerateDescription = async () => {
+    if (!editingProduct?.name || !editingProduct?.category) {
+      alert("Please enter a Name and Category first.");
+      return;
+    }
+    
+    setIsGeneratingAI(true);
+    try {
+      const desc = await generateProductDescription(
+        editingProduct.name,
+        editingProduct.category,
+        editingProduct.price || 0
+      );
+      if (desc) {
+        setEditingProduct(prev => ({ ...prev, description: desc }));
+      }
+    } catch (err) {
+      alert("AI Generation failed.");
+    } finally {
+      setIsGeneratingAI(false);
     }
   };
 
@@ -605,6 +633,7 @@ const Admin = () => {
                     className="w-full border border-slate-200 rounded-xl p-3 outline-none focus:ring-2 focus:ring-accent" 
                     value={editingProduct.name}
                     onChange={e => setEditingProduct({...editingProduct, name: e.target.value})}
+                    placeholder="e.g. Vintage Nike Windbreaker"
                   />
                 </div>
                 <div>
@@ -649,12 +678,23 @@ const Admin = () => {
                 </div>
               </div>
               <div>
-                <label className="block text-[10px] font-black uppercase text-slate-400 mb-2">Description</label>
+                <div className="flex justify-between items-end mb-2">
+                  <label className="block text-[10px] font-black uppercase text-slate-400">Description</label>
+                  <button
+                    type="button"
+                    onClick={handleAIGenerateDescription}
+                    disabled={isGeneratingAI}
+                    className="text-[10px] font-black uppercase text-primary bg-accent/10 hover:bg-accent/20 px-2 py-1 rounded-md flex items-center gap-1 transition-colors disabled:opacity-50"
+                  >
+                    {isGeneratingAI ? 'Generating...' : <><Sparkles className="w-3 h-3" /> Auto-Generate with AI</>}
+                  </button>
+                </div>
                 <textarea 
                   rows={3}
-                  className="w-full border border-slate-200 rounded-xl p-3 outline-none focus:ring-2 focus:ring-accent resize-none" 
+                  className="w-full border border-slate-200 rounded-xl p-3 outline-none focus:ring-2 focus:ring-accent resize-none placeholder:text-slate-300" 
                   value={editingProduct.description}
                   onChange={e => setEditingProduct({...editingProduct, description: e.target.value})}
+                  placeholder="Enter detailed product information..."
                 />
               </div>
               <div className="flex gap-4">

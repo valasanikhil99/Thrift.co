@@ -1,9 +1,10 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { loginUser } from '../services/api';
+import { loginUser, loginWithGoogle } from '../services/api';
 import { AlertCircle, ShieldCheck, User as UserIcon, Lock } from 'lucide-react';
+import { GOOGLE_CLIENT_ID, USE_MOCK_API } from '../utils/constants';
 
 const Login = () => {
   const [email, setEmail] = useState('user@shop.com');
@@ -13,6 +14,61 @@ const Login = () => {
   
   const { login } = useAuth();
   const navigate = useNavigate();
+
+  // Detect if we should use the Mock Google button to avoid 401 errors
+  // We use mock if explicitly enabled OR if the developer hasn't replaced the placeholder ID yet
+  const isMockGoogle = USE_MOCK_API || GOOGLE_CLIENT_ID === 'YOUR_GOOGLE_CLIENT_ID';
+
+  useEffect(() => {
+    // Only initialize real Google Sign-In if we have a real Client ID and we are not in mock mode
+    if (!isMockGoogle && (window as any).google) {
+      try {
+        (window as any).google.accounts.id.initialize({
+          client_id: GOOGLE_CLIENT_ID,
+          callback: handleGoogleResponse
+        });
+        (window as any).google.accounts.id.renderButton(
+          document.getElementById("google-btn"),
+          { theme: "outline", size: "large", width: "100%", text: "continue_with" }
+        );
+      } catch (e) {
+        console.error("Google Sign-In initialization error:", e);
+      }
+    }
+  }, [isMockGoogle]);
+
+  const handleGoogleResponse = async (response: any) => {
+    try {
+      setIsLoading(true);
+      setError('');
+      // Send token to backend for verification
+      const userData = await loginWithGoogle(response.credential);
+      login(userData);
+      navigate('/');
+    } catch (err) {
+      console.error(err);
+      setError('Google secure authentication failed. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Simulates a Google Login for testing purposes
+  const handleMockGoogleLogin = async () => {
+    try {
+      setIsLoading(true);
+      setError('');
+      // Simulate network delay
+      await new Promise(resolve => setTimeout(resolve, 800));
+      const userData = await loginWithGoogle("mock_google_token_" + Date.now());
+      login(userData);
+      navigate('/');
+    } catch (err) {
+      setError('Mock Google authentication failed.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const handleDemoLogin = async (type: 'USER' | 'ADMIN') => {
     setIsLoading(true);
@@ -67,6 +123,26 @@ const Login = () => {
             <span>{error}</span>
           </div>
         )}
+
+        <div className="space-y-4 mb-6">
+           {isMockGoogle ? (
+             <button 
+               onClick={handleMockGoogleLogin}
+               disabled={isLoading}
+               className="w-full flex items-center justify-center gap-3 bg-white border border-gray-300 rounded-lg p-2.5 hover:bg-gray-50 transition-colors shadow-sm group"
+             >
+               <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" className="w-5 h-5 opacity-80 group-hover:opacity-100 transition-opacity" alt="Google" />
+               <span className="text-sm font-medium text-gray-700">Continue with Google (Test Mode)</span>
+             </button>
+           ) : (
+             <div id="google-btn" className="w-full flex justify-center"></div>
+           )}
+        </div>
+
+        <div className="relative mb-6">
+          <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-gray-100"></div></div>
+          <div className="relative flex justify-center text-[9px]"><span className="px-2 bg-white text-gray-300 uppercase tracking-widest font-black">Or continue with email</span></div>
+        </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="group">
