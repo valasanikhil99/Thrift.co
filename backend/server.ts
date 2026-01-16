@@ -24,7 +24,8 @@ if (!process.env.MONGO_URI || !process.env.RAZORPAY_KEY_SECRET || !process.env.R
 
 const app = express();
 
-app.use(express.json());
+// Fix: Cast express.json() to any to avoid TypeScript overload mismatch error
+app.use(express.json() as any);
 // Fix: Cast helmet() to any to avoid TypeScript overload mismatch error
 app.use(helmet() as any); 
 
