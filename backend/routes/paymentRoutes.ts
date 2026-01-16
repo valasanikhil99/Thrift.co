@@ -21,7 +21,6 @@ router.post('/create-order', protect, async (req: any, res: any) => {
     const { items } = req.body; // Expecting [{ productId, quantity }]
 
     if (!items || !Array.isArray(items) || items.length === 0) {
-      console.error('Create Order Failed: Invalid items array', items);
       return res.status(400).json({ message: 'No items in order' });
     }
 
@@ -31,7 +30,6 @@ router.post('/create-order', protect, async (req: any, res: any) => {
     for (const item of items) {
       const product = await Product.findById(item.productId);
       if (!product) {
-        console.error(`Product not found: ${item.productId}`);
         return res.status(404).json({ message: `Product not found: ${item.productId}` });
       }
       
@@ -61,15 +59,12 @@ router.post('/create-order', protect, async (req: any, res: any) => {
     });
 
   } catch (error: any) {
-    // Detailed logging for 500 errors
-    console.error('Razorpay Create Order Error:', {
-        message: error.message,
-        stack: error.stack,
-        response: error.error // Razorpay specific error response
-    });
+    // Detailed logging for Razorpay errors
+    console.error('Razorpay API Error:', JSON.stringify(error, null, 2));
+    
     res.status(500).json({ 
         message: 'Payment initialization failed', 
-        error: error.message 
+        error: error.error?.description || error.message 
     });
   }
 });

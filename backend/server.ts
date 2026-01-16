@@ -24,16 +24,14 @@ if (!process.env.MONGO_URI || !process.env.RAZORPAY_KEY_SECRET || !process.env.R
 
 const app = express();
 
-// Fix: Cast express.json() to any to avoid TypeScript overload mismatch error
 app.use(express.json() as any);
-// Fix: Cast helmet() to any to avoid TypeScript overload mismatch error
 app.use(helmet() as any); 
 
 // --- CORS Configuration ---
 const allowedOrigins = [
   'http://localhost:5173',
-  'https://thrift-co-4e78.vercel.app', // Explicitly allowed per request
-  process.env.FRONTEND_URL
+  'https://thrift-co-4e78.vercel.app', // Specific Vercel deployment
+  process.env.FRONTEND_URL // Dynamic Vercel URL
 ].filter(Boolean);
 
 app.use(cors({
@@ -41,7 +39,15 @@ app.use(cors({
     // Allow requests with no origin (like mobile apps or curl requests)
     if (!origin) return callback(null, true);
     
-    if (allowedOrigins.includes(origin)) {
+    // Normalize origin (remove trailing slash if present)
+    const originClean = origin.replace(/\/$/, '');
+    
+    const isAllowed = allowedOrigins.some(allowed => {
+      const allowedClean = (allowed || '').replace(/\/$/, '');
+      return originClean === allowedClean;
+    });
+
+    if (isAllowed) {
       callback(null, true);
     } else {
       console.log('Blocked by CORS:', origin);
@@ -68,8 +74,6 @@ app.get('/api/admin/orders', protect, admin, async (req: any, res: any) => {
 });
 
 app.get('/api/admin/orders/:id/status', protect, admin, async (req: any, res: any) => {
-   // Placeholder for status update logic if needed directly here, 
-   // typically handled via specific routes or controllers.
    res.status(501).json({ message: "Not implemented" });
 });
 
