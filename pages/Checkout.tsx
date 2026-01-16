@@ -4,7 +4,7 @@ import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { createRazorpayOrder, verifyAndCreateOrder } from '../services/api';
 import { ShippingAddress } from '../types';
-import { RAZORPAY_KEY_ID, CURRENCY, COMPANY_NAME, USE_MOCK_API } from '../utils/constants';
+import { RAZORPAY_KEY_ID, CURRENCY, COMPANY_NAME } from '../utils/constants';
 import { ShieldCheck, Smartphone } from 'lucide-react';
 
 declare global {
@@ -14,7 +14,7 @@ declare global {
 }
 
 const Checkout = () => {
-  const { items, totalAmount, clearCart } = useCart();
+  const { items, totalAmount: cartTotal, clearCart } = useCart();
   const { user } = useAuth();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
@@ -58,22 +58,21 @@ const Checkout = () => {
         return;
       }
 
-      // 1. Create Order (Send items to backend for secure price calculation)
-      // Note: Backend might return a different amount if prices changed.
+      // 1. Create Order (Server calculates price)
+      // The backend returns 'amount' in paise (integer)
       const orderData = await createRazorpayOrder(items);
       
       const options: any = {
         key: RAZORPAY_KEY_ID, 
-        amount: orderData.amount, // Amount returned from backend
+        amount: orderData.amount, 
         currency: CURRENCY,
         name: COMPANY_NAME,
         description: `Order #${orderData.id.slice(-6)}`,
-        image: "https://ui-avatars.com/api/?name=Thrift+Co&background=0a0a0a&color=fff",
-        ...(USE_MOCK_API ? {} : { order_id: orderData.id }),
+        order_id: orderData.id, // Critical for binding payment to order
         
         handler: async function (response: any) {
           try {
-            // 2. Verify & Create Order in one go
+            // 2. Verify & Create Order
             await verifyAndCreateOrder(
               {
                 razorpay_order_id: response.razorpay_order_id,
@@ -81,25 +80,24 @@ const Checkout = () => {
                 razorpay_signature: response.razorpay_signature
               },
               {
-                // We pass this data for the Record, but backend uses the Transaction ID to verify "Paid" status
                 userId: user._id,
                 userName: user.name,
                 userEmail: user.email,
                 items,
                 shippingAddress: address,
-                totalAmount: orderData.amount / 100, // Normalized amount
+                // We use the verified amount from the server response, normalized back to currency units
+                totalAmount: orderData.amount / 100, 
               }
             );
 
             clearCart();
             setTimeout(() => {
-              alert('Payment Successful! Order Placed.');
               navigate('/orders');
-            }, 100);
+            }, 500);
 
           } catch (err: any) {
             console.error("Order verification failed", err);
-            alert(`Payment succeeded but order creation failed: ${err.message || 'Unknown error'}`);
+            alert(`Payment succeeded but order creation failed: ${err.message}`);
           }
         },
         prefill: {
@@ -124,9 +122,9 @@ const Checkout = () => {
       });
       rzp1.open();
 
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
-      alert('Error initiating payment');
+      alert(err.response?.data?.message || 'Error initiating payment');
       setLoading(false);
     }
   };
@@ -168,7 +166,7 @@ const Checkout = () => {
             disabled={loading}
             className="w-full bg-primary text-white py-5 rounded-2xl font-black uppercase tracking-widest hover:bg-accent transition-all shadow-xl shadow-primary/20 disabled:opacity-70 flex items-center justify-center gap-2"
           >
-            {loading ? 'Processing...' : `Pay ₹${totalAmount.toLocaleString()}`}
+            {loading ? 'Processing...' : `Pay ₹${cartTotal.toLocaleString()}`}
           </button>
         </form>
 
@@ -189,7 +187,7 @@ const Checkout = () => {
             </div>
             <div className="border-t border-gray-200 pt-4 flex justify-between items-center">
               <span className="text-sm font-medium text-gray-500">Total Amount</span>
-              <span className="text-xl font-black text-primary">₹{totalAmount.toLocaleString()}</span>
+              <span className="text-xl font-black text-primary">₹{cartTotal.toLocaleString()}</span>
             </div>
           </div>
         </div>
