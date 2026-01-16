@@ -30,7 +30,8 @@ import {
   ClipboardCheck,
   Sparkles,
   Shield,
-  User as UserIcon
+  User as UserIcon,
+  Image as ImageIcon
 } from 'lucide-react';
 
 type AdminTab = 'overview' | 'products' | 'orders' | 'categories' | 'users' | 'settings';
@@ -624,6 +625,8 @@ const Admin = () => {
             </div>
             <form onSubmit={handleSaveProduct} className="p-8 space-y-6 max-h-[80vh] overflow-y-auto">
               <div className="grid grid-cols-2 gap-6">
+                
+                {/* Product Title */}
                 <div className="col-span-2">
                   <label className="block text-[10px] font-black uppercase text-slate-400 mb-2">Product Title</label>
                   <input 
@@ -634,6 +637,36 @@ const Admin = () => {
                     placeholder="e.g. Vintage Nike Windbreaker"
                   />
                 </div>
+
+                {/* Image URL Input with Preview */}
+                <div className="col-span-2">
+                  <label className="block text-[10px] font-black uppercase text-slate-400 mb-2 flex items-center gap-2">
+                    <ImageIcon className="w-3 h-3" /> Main Image URL
+                  </label>
+                  <div className="flex gap-4 items-start">
+                    <input 
+                      required 
+                      className="flex-1 border border-slate-200 rounded-xl p-3 outline-none focus:ring-2 focus:ring-accent" 
+                      value={editingProduct.images?.[0] || ''}
+                      onChange={e => {
+                          const newImages = [...(editingProduct.images || [])];
+                          newImages[0] = e.target.value;
+                          setEditingProduct({...editingProduct, images: newImages});
+                      }}
+                      placeholder="https://images.unsplash.com/..."
+                    />
+                    <div className="w-12 h-12 rounded-lg bg-slate-100 border border-slate-200 overflow-hidden flex-shrink-0">
+                        {editingProduct.images?.[0] ? (
+                            <img src={editingProduct.images[0]} alt="Preview" className="w-full h-full object-cover" />
+                        ) : (
+                            <div className="w-full h-full flex items-center justify-center text-slate-300">
+                                <ImageIcon className="w-5 h-5" />
+                            </div>
+                        )}
+                    </div>
+                  </div>
+                </div>
+
                 <div>
                   <label className="block text-[10px] font-black uppercase text-slate-400 mb-2">Base Price (INR)</label>
                   <input 
@@ -651,6 +684,10 @@ const Admin = () => {
                     onChange={e => setEditingProduct({...editingProduct, category: e.target.value})}
                   >
                     {categories.map(c => <option key={c._id} value={c.name}>{c.name}</option>)}
+                    <option value="Jackets">Jackets</option>
+                    <option value="Tees">Tees</option>
+                    <option value="Bottoms">Bottoms</option>
+                    <option value="Accessories">Accessories</option>
                   </select>
                 </div>
                 <div>
@@ -720,3 +757,4 @@ const Admin = () => {
 };
 
 export default Admin;
+    
