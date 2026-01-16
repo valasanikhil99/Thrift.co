@@ -61,6 +61,12 @@ export const loginUser = async (email: string, password: string): Promise<User> 
   return data;
 };
 
+// Dedicated Admin Login to ensure Role check on Server
+export const loginAdmin = async (email: string, password: string): Promise<User> => {
+    const { data } = await api.post('/users/admin/login', { email, password });
+    return data;
+};
+
 export const registerUser = async (name: string, email: string, password: string): Promise<User> => {
   const { data } = await api.post('/users/register', { name, email, password });
   return data;
@@ -115,6 +121,12 @@ export const fetchAllOrders = async (): Promise<Order[]> => {
 export const updateOrderStatus = async (orderId: string, status: string, trackingId?: string): Promise<Order> => {
   const { data } = await api.put(`/orders/${orderId}/status`, { status, trackingId });
   return data;
+};
+
+// --- USERS ---
+export const fetchAllUsers = async (): Promise<User[]> => {
+    const { data } = await api.get('/users');
+    return data;
 };
 
 export default api;

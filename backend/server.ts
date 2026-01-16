@@ -10,6 +10,10 @@ import productRoutes from './routes/productRoutes';
 import paymentRoutes from './routes/paymentRoutes';
 import orderRoutes from './routes/orderRoutes';
 
+// Import Models
+import Order from './models/Order'; 
+import User from './models/User';
+
 import { protect, admin } from './middleware/authMiddleware';
 
 dotenv.config();
@@ -56,11 +60,55 @@ app.use(cors({
   methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"]
 }));
 
+// --- Admin Seeder ---
+const seedAdmin = async () => {
+  const adminEmail = process.env.ADMIN_EMAIL;
+  const adminPassword = process.env.ADMIN_PASSWORD;
+  const adminName = process.env.ADMIN_NAME || 'System Admin';
+
+  if (!adminEmail || !adminPassword) {
+    console.warn('⚠️ Admin seeding skipped: ADMIN_EMAIL or ADMIN_PASSWORD missing in .env');
+    return;
+  }
+
+  try {
+    const userExists = await User.findOne({ email: adminEmail });
+    if (userExists) {
+      if (userExists.role !== 'ADMIN') {
+        userExists.role = 'ADMIN';
+        await userExists.save();
+        console.log('✅ Existing user promoted to ADMIN.');
+      }
+    } else {
+      // Password hashing is handled by User model pre-save hook
+      await User.create({
+        name: adminName,
+        email: adminEmail,
+        password: adminPassword,
+        role: 'ADMIN'
+      });
+      console.log('✅ Admin account created securely.');
+    }
+  } catch (error) {
+    console.error('❌ Admin seeding failed:', error);
+  }
+};
+
 // --- Routes ---
 app.use('/api/users', authRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/payment', paymentRoutes);
-app.use('/api/orders', orderRoutes); // Register Order Routes
+app.use('/api/orders', orderRoutes);
+
+// Admin Stats Route (Legacy support, though Admin.tsx uses granular routes now)
+app.get('/api/admin/orders', protect, admin, async (req: any, res: any) => {
+  try {
+    const orders = await Order.find({}).sort({ createdAt: -1 });
+    res.json(orders);
+  } catch (error) {
+    res.status(500).json({ message: "Error fetching orders" });
+  }
+});
 
 app.get('/', (req, res) => {
   res.send('API is running secure.');
@@ -68,8 +116,12 @@ app.get('/', (req, res) => {
 
 // --- DB Connect & Start ---
 mongoose.connect(process.env.MONGO_URI as string)
-  .then(() => {
+  .then(async () => {
     console.log('MongoDB Connected');
+    
+    // Run Seeder
+    await seedAdmin();
+
     const PORT = process.env.PORT || 5000;
     app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
   })

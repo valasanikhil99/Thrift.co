@@ -1,7 +1,7 @@
 
 import React, { useEffect, useState } from 'react';
-import { fetchAllOrders, updateOrderStatus, fetchProducts, adminSaveProduct, adminDeleteProduct, fetchCategories } from '../services/api';
-import { Order, Product, Category } from '../types';
+import { fetchAllOrders, updateOrderStatus, fetchProducts, adminSaveProduct, adminDeleteProduct, fetchCategories, fetchAllUsers } from '../services/api';
+import { Order, Product, Category, User } from '../types';
 import { generateProductDescription } from '../services/gemini';
 import { 
   Package, 
@@ -28,7 +28,9 @@ import {
   Hash,
   Phone,
   ClipboardCheck,
-  Sparkles
+  Sparkles,
+  Shield,
+  User as UserIcon
 } from 'lucide-react';
 
 type AdminTab = 'overview' | 'products' | 'orders' | 'categories' | 'users' | 'settings';
@@ -37,6 +39,7 @@ const Admin = () => {
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
   const [orders, setOrders] = useState<Order[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
+  const [users, setUsers] = useState<User[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   
@@ -58,14 +61,16 @@ const Admin = () => {
   const loadInitialData = async () => {
     setLoading(true);
     try {
-      const [orderData, prodData, catData] = await Promise.all([
+      const [orderData, prodData, catData, userData] = await Promise.all([
         fetchAllOrders(),
         fetchProducts(),
-        fetchCategories()
+        fetchCategories(),
+        fetchAllUsers()
       ]);
       setOrders(orderData);
       setProducts(prodData);
       setCategories(catData);
+      setUsers(userData);
       
       const inputs: Record<string, string> = {};
       orderData.forEach(o => { if (o.trackingId) inputs[o._id] = o.trackingId; });
@@ -198,8 +203,8 @@ const Admin = () => {
           { id: 'overview', icon: LayoutDashboard, label: 'Dashboard' },
           { id: 'products', icon: ShoppingBag, label: 'Products' },
           { id: 'orders', icon: Clock, label: 'Orders' },
-          { id: 'categories', icon: Tag, label: 'Categories' },
           { id: 'users', icon: Users, label: 'Users' },
+          { id: 'categories', icon: Tag, label: 'Categories' },
           { id: 'settings', icon: Settings, label: 'Settings' }
         ].map(item => (
           <button
@@ -217,8 +222,8 @@ const Admin = () => {
   );
 
   const Header = () => (
-    <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-8 sticky top-0 z-30">
-      <h1 className="text-lg font-bold capitalize text-slate-800">{activeTab}</h1>
+    <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-center lg:justify-between px-8 sticky top-0 z-30">
+      <h1 className="text-lg font-bold capitalize text-slate-800 hidden lg:block">{activeTab}</h1>
       <div className="flex items-center gap-4">
         <div className="relative">
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -228,8 +233,8 @@ const Admin = () => {
             className="pl-10 pr-4 py-2 bg-slate-100 border-none rounded-full text-xs focus:ring-2 focus:ring-accent outline-none w-64"
           />
         </div>
-        <div className="w-8 h-8 rounded-full bg-slate-200 overflow-hidden">
-          <img src="https://ui-avatars.com/api/?name=Admin+User&background=1a1a1a&color=fff" alt="Avatar" />
+        <div className="w-8 h-8 rounded-full bg-slate-200 overflow-hidden flex items-center justify-center">
+            <Shield className="w-4 h-4 text-slate-500" />
         </div>
       </div>
     </header>
@@ -241,7 +246,7 @@ const Admin = () => {
         {[
           { label: 'Total Revenue', value: '₹12,45,000', icon: DollarSign, trend: '+12%', color: 'text-emerald-600' },
           { label: 'Total Orders', value: orders.length, icon: ShoppingBag, trend: '+5%', color: 'text-sky-600' },
-          { label: 'Active Users', value: '1,240', icon: Users, trend: '+18%', color: 'text-purple-600' },
+          { label: 'Registered Users', value: users.length, icon: Users, trend: '+18%', color: 'text-purple-600' },
           { label: 'Stock Health', value: '94%', icon: TrendingUp, trend: 'Stable', color: 'text-amber-600' }
         ].map((stat, i) => (
           <div key={i} className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition">
@@ -258,62 +263,54 @@ const Admin = () => {
           </div>
         ))}
       </div>
+    </div>
+  );
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        <div className="bg-white p-6 rounded-2xl border border-slate-200">
-          <h3 className="font-bold text-slate-800 mb-6">Recent Sales Activity</h3>
-          <div className="space-y-4">
-            {orders.slice(0, 5).map(order => (
-              <div key={order._id} className="flex items-center justify-between p-3 rounded-xl hover:bg-slate-50 transition border border-transparent hover:border-slate-100">
-                <div className="flex items-center gap-4">
-                  <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center font-bold text-slate-500">
-                    {order.userName.charAt(0)}
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold text-slate-800">{order.userName}</p>
-                    <p className="text-xs text-slate-400">#{order._id.slice(-6)}</p>
-                  </div>
-                </div>
-                <div className="text-right">
-                  <p className="text-sm font-black text-slate-900">₹{order.totalAmount.toLocaleString()}</p>
-                  <span className="text-[10px] uppercase font-bold text-emerald-600">Verified</span>
-                </div>
-              </div>
-            ))}
-            {orders.length === 0 && <p className="text-sm text-slate-400 italic">No recent activity detected.</p>}
-          </div>
+  const UsersTab = () => (
+    <div className="animate-in fade-in slide-in-from-bottom-2 duration-500">
+       <div className="flex justify-between items-center mb-6">
+        <div>
+          <h2 className="text-2xl font-bold text-slate-900">User Management</h2>
+          <p className="text-sm text-slate-500">View all registered collectors</p>
         </div>
-
-        <div className="bg-white p-6 rounded-2xl border border-slate-200">
-          <h3 className="font-bold text-slate-800 mb-6">Inventory Alerts</h3>
-          <div className="space-y-4">
-            {products.filter(p => p.stock < 10).map(p => (
-              <div key={p._id} className="flex items-center justify-between p-3 bg-amber-50 rounded-xl border border-amber-100">
-                <div className="flex items-center gap-4">
-                  <div className="w-10 h-12 bg-white rounded-lg overflow-hidden border border-amber-200 flex-shrink-0">
-                    <img src={p.images[0]} className="w-full h-full object-cover" />
+      </div>
+      
+      <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+        <table className="w-full text-left">
+          <thead className="bg-slate-50 border-b border-slate-100">
+            <tr>
+              <th className="p-6 text-[10px] font-black uppercase text-slate-400 tracking-widest">Identity</th>
+              <th className="p-6 text-[10px] font-black uppercase text-slate-400 tracking-widest">Email</th>
+              <th className="p-6 text-[10px] font-black uppercase text-slate-400 tracking-widest">Role</th>
+              <th className="p-6 text-[10px] font-black uppercase text-slate-400 tracking-widest">ID</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-50">
+            {users.map(user => (
+              <tr key={user._id} className="hover:bg-slate-50 transition">
+                <td className="p-6">
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center">
+                        <UserIcon className="w-4 h-4 text-slate-400" />
+                    </div>
+                    <span className="font-bold text-slate-900 text-sm">{user.name}</span>
                   </div>
-                  <div>
-                    <p className="text-sm font-bold text-slate-800">{p.name}</p>
-                    <p className="text-xs text-amber-600 font-bold">Only {p.stock} units left</p>
-                  </div>
-                </div>
-                <button 
-                  onClick={() => { setActiveTab('products'); handleOpenProductModal(p); }}
-                  className="px-4 py-2 bg-white text-xs font-bold text-slate-800 border border-amber-200 rounded-lg hover:bg-amber-100 transition"
-                >
-                  Restock
-                </button>
-              </div>
+                </td>
+                <td className="p-6 text-sm text-slate-600 font-medium">
+                  {user.email}
+                </td>
+                <td className="p-6">
+                   <span className={`px-2 py-1 rounded-md text-[10px] font-black uppercase tracking-wider border ${user.role === 'ADMIN' ? 'bg-purple-50 text-purple-700 border-purple-200' : 'bg-slate-50 text-slate-600 border-slate-200'}`}>
+                     {user.role}
+                   </span>
+                </td>
+                <td className="p-6 text-xs font-mono text-slate-400">
+                  {user._id}
+                </td>
+              </tr>
             ))}
-            {products.filter(p => p.stock < 10).length === 0 && (
-              <div className="text-center py-10 text-slate-400">
-                <CheckCircle className="w-12 h-12 mx-auto mb-2 opacity-20" />
-                <p className="text-sm">All inventory healthy</p>
-              </div>
-            )}
-          </div>
-        </div>
+          </tbody>
+        </table>
       </div>
     </div>
   );
@@ -606,7 +603,8 @@ const Admin = () => {
           {activeTab === 'overview' && <OverviewTab />}
           {activeTab === 'products' && <ProductsTab />}
           {activeTab === 'orders' && <OrdersTab />}
-          {['categories', 'users', 'settings'].includes(activeTab) && (
+          {activeTab === 'users' && <UsersTab />}
+          {['categories', 'settings'].includes(activeTab) && (
             <div className="p-20 text-center bg-white rounded-3xl border border-slate-200">
               <AlertCircle className="w-12 h-12 text-slate-200 mx-auto mb-4" />
               <h3 className="text-slate-900 font-bold mb-1">Module Coming Soon</h3>

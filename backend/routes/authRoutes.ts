@@ -1,6 +1,7 @@
 import express from 'express';
 import jwt from 'jsonwebtoken';
 import User from '../models/User';
+import { protect, admin } from '../middleware/authMiddleware';
 
 const router = express.Router();
 
@@ -66,8 +67,8 @@ router.post('/login', async (req: any, res: any) => {
     if (user && (await user.matchPassword(password))) {
       res.json({
         _id: user.id,
-        name: user.name, // FIXED: Explicitly use user.name from DB
-        email: user.email, // FIXED: Explicitly use user.email from DB
+        name: user.name,
+        email: user.email,
         role: user.role,
         token: generateToken(user._id, user.role),
       });
@@ -76,6 +77,43 @@ router.post('/login', async (req: any, res: any) => {
     }
   } catch (error: any) {
      console.error(error);
+     res.status(500).json({ message: 'Server error' });
+  }
+});
+
+// @desc    Get all users
+// @route   GET /api/users
+// @access  Private/Admin
+router.get('/', protect, admin, async (req: any, res: any) => {
+  try {
+    const users = await User.find({}).select('-password').sort({ createdAt: -1 });
+    res.json(users);
+  } catch (error) {
+    res.status(500).json({ message: 'Error fetching users' });
+  }
+});
+
+// @desc    Admin Login Alias (Functionally same as login but for clarity)
+// @route   POST /api/users/admin/login
+router.post('/admin/login', async (req: any, res: any) => {
+  const { email, password } = req.body;
+  try {
+    const user: any = await User.findOne({ email });
+    if (user && (await user.matchPassword(password))) {
+      if (user.role !== 'ADMIN') {
+         return res.status(403).json({ message: 'Access Denied: Not an Admin' });
+      }
+      res.json({
+        _id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        token: generateToken(user._id, user.role),
+      });
+    } else {
+      res.status(401).json({ message: 'Invalid admin credentials' });
+    }
+  } catch (error) {
      res.status(500).json({ message: 'Server error' });
   }
 });

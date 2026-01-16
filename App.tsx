@@ -10,6 +10,7 @@ import Login from './pages/Login';
 import Signup from './pages/Signup';
 import Checkout from './pages/Checkout';
 import Admin from './pages/Admin';
+import AdminLogin from './pages/AdminLogin';
 import OrderHistory from './pages/OrderHistory';
 import ProtectedRoute from './components/ProtectedRoute';
 import AIStylist from './components/AIStylist';
@@ -29,6 +30,9 @@ function App() {
                 <Route path="/login" element={<Login />} />
                 <Route path="/signup" element={<Signup />} />
                 
+                {/* Dedicated Admin Login */}
+                <Route path="/admin/login" element={<AdminLogin />} />
+
                 <Route path="/checkout" element={
                   <ProtectedRoute>
                     <Checkout />
