@@ -105,14 +105,15 @@ export const fetchMyOrders = async (): Promise<Order[]> => {
   return data;
 };
 
+// Update: Adjusted to match new route structure
 export const fetchAllOrders = async (): Promise<Order[]> => {
-  const { data } = await api.get('/admin/orders');
+  const { data } = await api.get('/orders/admin');
   return data;
 };
 
+// Update: Adjusted to match new route structure
 export const updateOrderStatus = async (orderId: string, status: string, trackingId?: string): Promise<Order> => {
-  // Assuming the route is still in server.ts or moved to orderRoutes.ts
-  const { data } = await api.put(`/admin/orders/${orderId}/status`, { status, trackingId });
+  const { data } = await api.put(`/orders/${orderId}/status`, { status, trackingId });
   return data;
 };
 

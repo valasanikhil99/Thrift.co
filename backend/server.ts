@@ -8,9 +8,7 @@ import helmet from 'helmet';
 import authRoutes from './routes/authRoutes';
 import productRoutes from './routes/productRoutes';
 import paymentRoutes from './routes/paymentRoutes';
-
-// Import Models for Admin Stats
-import Order from './models/Order'; 
+import orderRoutes from './routes/orderRoutes';
 
 import { protect, admin } from './middleware/authMiddleware';
 
@@ -62,20 +60,7 @@ app.use(cors({
 app.use('/api/users', authRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/payment', paymentRoutes);
-
-// Admin Stats Route 
-app.get('/api/admin/orders', protect, admin, async (req: any, res: any) => {
-  try {
-    const orders = await Order.find({}).sort({ createdAt: -1 });
-    res.json(orders);
-  } catch (error) {
-    res.status(500).json({ message: "Error fetching orders" });
-  }
-});
-
-app.get('/api/admin/orders/:id/status', protect, admin, async (req: any, res: any) => {
-   res.status(501).json({ message: "Not implemented" });
-});
+app.use('/api/orders', orderRoutes); // Register Order Routes
 
 app.get('/', (req, res) => {
   res.send('API is running secure.');
