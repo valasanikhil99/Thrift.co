@@ -1,13 +1,3 @@
-/**
- * NOTE: This is the Backend Code. It will not run in the browser preview.
- * You must deploy this to a Node.js environment (e.g., Render, Railway).
- * 
- * Dependencies to install:
- * npm install express mongoose cors dotenv razorpay crypto jsonwebtoken bcryptjs
- */
-
-/*
-// --- app.js (or server.js) ---
 
 import express from 'express';
 import mongoose from 'mongoose';
@@ -25,7 +15,8 @@ app.use(express.json());
 app.use(cors());
 
 // --- Database Connection ---
-mongoose.connect(process.env.MONGO_URI as string)
+const mongoURI = process.env.MONGO_URI || 'mongodb://localhost:27017/thriftco';
+mongoose.connect(mongoURI)
   .then(() => console.log('MongoDB Connected'))
   .catch(err => console.error(err));
 
@@ -45,7 +36,10 @@ const productSchema = new mongoose.Schema({
   sizes: [String],
   images: [String],
   stock: Number,
-  description: String
+  description: String,
+  status: { type: String, default: 'ACTIVE' },
+  isNewArrival: Boolean,
+  isBestSeller: Boolean
 });
 const Product = mongoose.model('Product', productSchema);
 
@@ -63,7 +57,7 @@ const orderSchema = new mongoose.Schema({
     status: String,
     paidAt: Date
   },
-  trackingId: String, // Added field
+  trackingId: String,
   paymentStatus: { type: String, enum: ['PENDING', 'PAID', 'FAILED'], default: 'PENDING' },
   orderStatus: { type: String, enum: ['PLACED', 'SHIPPED', 'DELIVERED'], default: 'PLACED' },
 }, { timestamps: true });
@@ -76,7 +70,7 @@ const razorpay = new Razorpay({
 });
 
 // --- Middleware ---
-const protect = (req, res, next) => {
+const protect = (req: any, res: any, next: any) => {
   const token = req.headers.authorization?.split(' ')[1];
   if (!token) return res.status(401).json({ message: 'Not authorized' });
   try {
@@ -88,7 +82,7 @@ const protect = (req, res, next) => {
   }
 };
 
-const admin = (req, res, next) => {
+const admin = (req: any, res: any, next: any) => {
   if (req.user && req.user.role === 'ADMIN') {
     next();
   } else {
@@ -99,23 +93,23 @@ const admin = (req, res, next) => {
 // --- Routes ---
 
 // 1. Auth
-app.post('/api/users/register', async (req, res) => {
+app.post('/api/users/register', async (req: any, res: any) => {
   const { name, email, password } = req.body;
   const hashedPassword = await bcrypt.hash(password, 10);
   try {
     const user = await User.create({ name, email, password: hashedPassword });
-    const token = jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET, { expiresIn: '30d' });
+    const token = jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET as string, { expiresIn: '30d' });
     res.json({ _id: user._id, name, email, role: user.role, token });
   } catch (err) {
     res.status(400).json({ message: 'User already exists' });
   }
 });
 
-app.post('/api/users/login', async (req, res) => {
+app.post('/api/users/login', async (req: any, res: any) => {
   const { email, password } = req.body;
   const user = await User.findOne({ email });
   if (user && (await bcrypt.compare(password, user.password))) {
-    const token = jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET, { expiresIn: '30d' });
+    const token = jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET as string, { expiresIn: '30d' });
     res.json({ _id: user._id, name, email, role: user.role, token });
   } else {
     res.status(401).json({ message: 'Invalid credentials' });
@@ -123,19 +117,39 @@ app.post('/api/users/login', async (req, res) => {
 });
 
 // 2. Products
-app.get('/api/products', async (req, res) => {
+app.get('/api/products', async (req: any, res: any) => {
   const products = await Product.find({});
   res.json(products);
 });
 
-app.get('/api/products/:id', async (req, res) => {
+app.get('/api/products/:id', async (req: any, res: any) => {
   const product = await Product.findById(req.params.id);
   if (product) res.json(product);
   else res.status(404).json({ message: 'Product not found' });
 });
 
+app.post('/api/admin/products', protect, admin, async (req: any, res: any) => {
+    try {
+        const product = new Product(req.body);
+        const savedProduct = await product.save();
+        res.status(201).json(savedProduct);
+    } catch (error) {
+        res.status(400).json({ message: 'Error creating product' });
+    }
+});
+
+app.put('/api/admin/products/:id', protect, admin, async (req: any, res: any) => {
+  const product = await Product.findByIdAndUpdate(req.params.id, req.body, { new: true });
+  res.json(product);
+});
+
+app.delete('/api/admin/products/:id', protect, admin, async (req: any, res: any) => {
+    await Product.findByIdAndDelete(req.params.id);
+    res.json({ message: 'Product deleted' });
+});
+
 // 3. Payment (Razorpay)
-app.post('/api/payment/create-order', protect, async (req, res) => {
+app.post('/api/payment/create-order', protect, async (req: any, res: any) => {
   const { amount } = req.body; // Amount in INR
   const options = {
     amount: amount * 100, // Amount in paise
@@ -150,7 +164,7 @@ app.post('/api/payment/create-order', protect, async (req, res) => {
   }
 });
 
-app.post('/api/payment/verify', protect, async (req, res) => {
+app.post('/api/payment/verify', protect, async (req: any, res: any) => {
   const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body;
   const body = razorpay_order_id + "|" + razorpay_payment_id;
   const expectedSignature = crypto
@@ -166,7 +180,7 @@ app.post('/api/payment/verify', protect, async (req, res) => {
 });
 
 // 4. Orders
-app.post('/api/orders', protect, async (req, res) => {
+app.post('/api/orders', protect, async (req: any, res: any) => {
   try {
     const order = new Order({
       ...req.body,
@@ -180,18 +194,18 @@ app.post('/api/orders', protect, async (req, res) => {
   }
 });
 
-app.get('/api/orders/myorders', protect, async (req, res) => {
+app.get('/api/orders/myorders', protect, async (req: any, res: any) => {
   const orders = await Order.find({ userId: req.user.id }).sort({ createdAt: -1 });
   res.json(orders);
 });
 
 // 5. Admin Routes
-app.get('/api/admin/orders', protect, admin, async (req, res) => {
+app.get('/api/admin/orders', protect, admin, async (req: any, res: any) => {
   const orders = await Order.find({}).sort({ createdAt: -1 });
   res.json(orders);
 });
 
-app.put('/api/admin/orders/:id/status', protect, admin, async (req, res) => {
+app.put('/api/admin/orders/:id/status', protect, admin, async (req: any, res: any) => {
   const { status, trackingId } = req.body;
   const order = await Order.findById(req.params.id);
   if (order) {
@@ -205,5 +219,4 @@ app.put('/api/admin/orders/:id/status', protect, admin, async (req, res) => {
 });
 
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
-*/
+app.listen(PORT, () => console.log(`Server running on ${PORT}`));
