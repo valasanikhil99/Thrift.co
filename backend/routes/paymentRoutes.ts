@@ -51,11 +51,13 @@ router.post('/create-order', protect, async (req: any, res: any) => {
 
     const order = await razorpay.orders.create(options);
 
+    // Return the Key ID to the frontend to ensure matching credentials
     res.json({
       id: order.id,
       currency: order.currency,
       amount: order.amount,
-      verifiedAmount: totalAmount 
+      verifiedAmount: totalAmount,
+      keyId: process.env.RAZORPAY_KEY_ID 
     });
 
   } catch (error: any) {

@@ -4,7 +4,7 @@ import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { createRazorpayOrder, verifyAndCreateOrder } from '../services/api';
 import { ShippingAddress } from '../types';
-import { RAZORPAY_KEY_ID, CURRENCY, COMPANY_NAME } from '../utils/constants';
+import { CURRENCY, COMPANY_NAME } from '../utils/constants';
 import { ShieldCheck, Smartphone } from 'lucide-react';
 
 declare global {
@@ -59,11 +59,11 @@ const Checkout = () => {
       }
 
       // 1. Create Order (Server calculates price)
-      // The backend returns 'amount' in paise (integer)
+      // The backend returns 'amount' in paise (integer) and the correct 'keyId'
       const orderData = await createRazorpayOrder(items);
       
       const options: any = {
-        key: RAZORPAY_KEY_ID, 
+        key: orderData.keyId, // USE KEY FROM BACKEND RESPONSE
         amount: orderData.amount, 
         currency: CURRENCY,
         name: COMPANY_NAME,
