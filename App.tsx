@@ -1,5 +1,6 @@
+
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Link } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 import Navbar from './components/Navbar';
@@ -14,6 +15,10 @@ import AdminLogin from './pages/AdminLogin';
 import OrderHistory from './pages/OrderHistory';
 import ProtectedRoute from './components/ProtectedRoute';
 import AIStylist from './components/AIStylist';
+
+// Legal Pages
+import Contact from './pages/Contact';
+import { PrivacyPolicy, RefundPolicy, TermsConditions, ShippingPolicy } from './pages/LegalPages';
 
 function App() {
   return (
@@ -30,6 +35,13 @@ function App() {
                 <Route path="/login" element={<Login />} />
                 <Route path="/signup" element={<Signup />} />
                 
+                {/* Legal Routes */}
+                <Route path="/contact-us" element={<Contact />} />
+                <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+                <Route path="/refund-policy" element={<RefundPolicy />} />
+                <Route path="/terms-conditions" element={<TermsConditions />} />
+                <Route path="/shipping-policy" element={<ShippingPolicy />} />
+
                 {/* Dedicated Admin Login */}
                 <Route path="/admin/login" element={<AdminLogin />} />
 
@@ -67,19 +79,18 @@ function App() {
                 <div>
                   <h4 className="text-accent text-[10px] font-black uppercase tracking-[0.4em] mb-8">Navigation</h4>
                   <ul className="space-y-4 text-xs font-bold text-white/60 uppercase tracking-widest">
-                    <li className="hover:text-white transition-colors cursor-pointer">Archive Collection</li>
-                    <li className="hover:text-white transition-colors cursor-pointer">New Arrivals</li>
-                    <li className="hover:text-white transition-colors cursor-pointer">Best Sellers</li>
-                    <li className="hover:text-white transition-colors cursor-pointer">The Journal</li>
+                    <li className="hover:text-white transition-colors cursor-pointer"><Link to="/">Archive Collection</Link></li>
+                    <li className="hover:text-white transition-colors cursor-pointer"><Link to="/">New Arrivals</Link></li>
+                    <li className="hover:text-white transition-colors cursor-pointer"><Link to="/cart">My Bag</Link></li>
                   </ul>
                 </div>
                 <div>
                   <h4 className="text-accent text-[10px] font-black uppercase tracking-[0.4em] mb-8">Client Care</h4>
                   <ul className="space-y-4 text-xs font-bold text-white/60 uppercase tracking-widest">
-                    <li className="hover:text-white transition-colors cursor-pointer">Order Tracking</li>
-                    <li className="hover:text-white transition-colors cursor-pointer">Shipping Info</li>
-                    <li className="hover:text-white transition-colors cursor-pointer">Returns Portal</li>
-                    <li className="hover:text-white transition-colors cursor-pointer">Contact Us</li>
+                    <li className="hover:text-white transition-colors cursor-pointer"><Link to="/orders">Order Tracking</Link></li>
+                    <li className="hover:text-white transition-colors cursor-pointer"><Link to="/shipping-policy">Shipping Info</Link></li>
+                    <li className="hover:text-white transition-colors cursor-pointer"><Link to="/refund-policy">Returns & Refunds</Link></li>
+                    <li className="hover:text-white transition-colors cursor-pointer"><Link to="/contact-us">Contact Us</Link></li>
                   </ul>
                 </div>
               </div>
@@ -88,8 +99,8 @@ function App() {
                   &copy; 2024 THRIFT.CO. ALL RIGHTS RESERVED.
                 </p>
                 <div className="flex gap-8 text-[9px] font-black text-gray-600 uppercase tracking-widest">
-                  <span className="hover:text-white transition-colors cursor-pointer">Privacy Policy</span>
-                  <span className="hover:text-white transition-colors cursor-pointer">Terms of Service</span>
+                  <Link to="/privacy-policy" className="hover:text-white transition-colors cursor-pointer">Privacy Policy</Link>
+                  <Link to="/terms-conditions" className="hover:text-white transition-colors cursor-pointer">Terms of Service</Link>
                   <span className="hover:text-white transition-colors cursor-pointer">Cookie Settings</span>
                 </div>
               </div>
