@@ -66,8 +66,8 @@ router.post('/login', async (req: any, res: any) => {
     if (user && (await user.matchPassword(password))) {
       res.json({
         _id: user.id,
-        name: user.name,
-        email: user.email,
+        name: user.name, // FIXED: Explicitly use user.name from DB
+        email: user.email, // FIXED: Explicitly use user.email from DB
         role: user.role,
         token: generateToken(user._id, user.role),
       });

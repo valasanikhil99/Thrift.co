@@ -25,7 +25,8 @@ if (!process.env.MONGO_URI || !process.env.RAZORPAY_KEY_SECRET || !process.env.R
 const app = express();
 
 app.use(express.json());
-app.use(helmet()); 
+// Fix: Cast helmet() to any to avoid TypeScript overload mismatch error
+app.use(helmet() as any); 
 
 // --- CORS Configuration ---
 const allowedOrigins = [
