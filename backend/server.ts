@@ -13,6 +13,9 @@ dotenv.config();
 const app = express();
 app.use(express.json());
 app.use(cors() as any);
+app.get("/", (req, res) => {
+  res.status(200).send("Backend API is running");
+});
 
 // --- Database Connection ---
 const mongoURI = process.env.MONGO_URI || 'mongodb://localhost:27017/thriftco';
