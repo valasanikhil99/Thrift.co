@@ -29,7 +29,7 @@ const app = express();
 app.use(express.json() as any);
 app.use(helmet() as any); 
 
-// --- CORS Configuration (Refactored) ---
+// --- CORS Configuration ---
 app.use(cors({
   origin: (origin, callback) => {
     // 1. Allow requests with no origin (Postman, Mobile Apps, Server-to-Server)
@@ -47,7 +47,6 @@ app.use(cors({
     }
 
     // 4. Allow Dynamic Vercel Preview Deployments (*.vercel.app)
-    // This allows https://project-git-branch-user.vercel.app to connect
     if (origin.endsWith('.vercel.app')) {
       return callback(null, true);
     }
@@ -60,32 +59,40 @@ app.use(cors({
   methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"]
 }));
 
-// --- Robust Admin Seeding ---
+// --- Robust Admin Seeding (Auto-Repair) ---
 const seedAdmin = async () => {
   const adminEmail = process.env.ADMIN_EMAIL;
   const adminPassword = process.env.ADMIN_PASSWORD;
   const adminName = process.env.ADMIN_NAME || 'System Admin';
 
-  // Soft check: Log warning but don't crash if env vars are missing
   if (!adminEmail || !adminPassword) {
     console.warn('⚠️ Admin Seeding Skipped: ADMIN_EMAIL or ADMIN_PASSWORD not set in environment.');
     return;
   }
 
   try {
-    const user = await User.findOne({ email: adminEmail });
+    const user: any = await User.findOne({ email: adminEmail });
 
     if (user) {
-      // Idempotent: Only update if not already Admin
-      if (user.role !== 'ADMIN') {
+      // Check if credentials match the Env Var
+      const isPasswordMatch = await user.matchPassword(adminPassword);
+      const isRoleMatch = user.role === 'ADMIN';
+
+      if (!isPasswordMatch || !isRoleMatch) {
+        console.log(`🔄 Syncing Admin Credentials for ${adminEmail}...`);
+        
         user.role = 'ADMIN';
+        if (!isPasswordMatch) {
+          user.password = adminPassword; // Pre-save hook will hash this
+        }
+        
         await user.save();
-        console.log(`✅ Existing user ${adminEmail} promoted to ADMIN.`);
+        console.log(`✅ Admin account repaired. You can now login with the password in your Environment Variables.`);
       } else {
-        console.log('✅ Admin check passed: Account exists and has privileges.');
+        console.log('✅ Admin check passed: Credentials and Role are in sync.');
       }
     } else {
-      // Create new Admin (hashing handled by User model pre-save hook)
+      // Create new Admin
       await User.create({
         name: adminName,
         email: adminEmail,
@@ -96,7 +103,6 @@ const seedAdmin = async () => {
     }
   } catch (error) {
     console.error('❌ Admin Seeding Failed:', error);
-    // We catch the error so the server doesn't crash on startup
   }
 };
 
@@ -106,7 +112,7 @@ app.use('/api/products', productRoutes);
 app.use('/api/payment', paymentRoutes);
 app.use('/api/orders', orderRoutes);
 
-// Legacy Admin Route (Can be removed if Admin.tsx uses api/orders/admin exclusively)
+// Legacy Admin Route
 app.get('/api/admin/orders', protect, admin, async (req: any, res: any) => {
   try {
     const orders = await Order.find({}).sort({ createdAt: -1 });
@@ -125,7 +131,7 @@ mongoose.connect(process.env.MONGO_URI as string)
   .then(async () => {
     console.log('MongoDB Connected');
     
-    // Execute Seeder after successful DB connection
+    // Execute Seeder
     await seedAdmin();
 
     const PORT = process.env.PORT || 5000;

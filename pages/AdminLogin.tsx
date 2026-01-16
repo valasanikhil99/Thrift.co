@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { loginAdmin } from '../services/api';
-import { ShieldAlert, Shield, Lock } from 'lucide-react';
+import { ShieldAlert, Shield, Lock, WifiOff } from 'lucide-react';
 
 const AdminLogin = () => {
   const [email, setEmail] = useState('');
@@ -20,12 +20,26 @@ const AdminLogin = () => {
     try {
       const userData = await loginAdmin(email, password);
       if (userData.role !== 'ADMIN') {
-          throw new Error("Access Denied");
+          throw new Error("Access Denied: Account exists but is not an Admin.");
       }
       login(userData);
       navigate('/admin');
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Invalid admin credentials.');
+      console.error("Login Error:", err);
+      
+      let errorMsg = 'Invalid admin credentials.';
+      
+      if (!err.response) {
+        errorMsg = 'Cannot connect to server. Check your internet or backend status.';
+      } else if (err.response.status === 401) {
+        errorMsg = 'Incorrect Email or Password.';
+      } else if (err.response.status === 403) {
+        errorMsg = 'Access Denied. You do not have Admin privileges.';
+      } else if (err.response.data?.message) {
+        errorMsg = err.response.data.message;
+      }
+
+      setError(errorMsg);
     } finally {
       setIsLoading(false);
     }
@@ -47,7 +61,7 @@ const AdminLogin = () => {
         
         {error && (
           <div className="bg-red-500/10 border border-red-500/20 text-red-500 p-4 rounded-xl mb-8 text-[11px] font-bold flex items-start gap-3 animate-in slide-in-from-top-2">
-            <ShieldAlert className="w-4 h-4 flex-shrink-0" />
+            {error.includes('connect') ? <WifiOff className="w-4 h-4 flex-shrink-0" /> : <ShieldAlert className="w-4 h-4 flex-shrink-0" />}
             <span>{error}</span>
           </div>
         )}
