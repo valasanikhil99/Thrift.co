@@ -22,7 +22,8 @@
     "react": "^19.2.3",
     "lucide-react": "^0.562.0",
     "react-dom": "^19.2.3",
-    "axios": "^1.13.2"
+    "axios": "^1.13.2",
+    "helmet": "^8.1.0"
   },
   "devDependencies": {
     "@types/node": "^22.14.0",

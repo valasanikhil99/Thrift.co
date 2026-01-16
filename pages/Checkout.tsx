@@ -1,12 +1,11 @@
-
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
-import { createRazorpayOrder, verifyPayment, createOrder } from '../services/api';
+import { createRazorpayOrder, verifyAndCreateOrder } from '../services/api';
 import { ShippingAddress } from '../types';
 import { RAZORPAY_KEY_ID, CURRENCY, COMPANY_NAME, USE_MOCK_API } from '../utils/constants';
-import { ShieldCheck, Smartphone, CreditCard as CreditCardIcon } from 'lucide-react';
+import { ShieldCheck, Smartphone } from 'lucide-react';
 
 declare global {
   interface Window {
@@ -52,102 +51,64 @@ const Checkout = () => {
     
     setLoading(true);
     try {
-      // 0. Ensure SDK is loaded
       const isLoaded = await loadRazorpayScript();
       if (!isLoaded) {
-        alert("Failed to load payment gateway. Please check internet connection.");
+        alert("Failed to load payment gateway.");
         setLoading(false);
         return;
       }
 
-      // 1. Create Order on Backend (Get Order ID)
-      const orderData = await createRazorpayOrder(totalAmount);
+      // 1. Create Order (Send items to backend for secure price calculation)
+      // Note: Backend might return a different amount if prices changed.
+      const orderData = await createRazorpayOrder(items);
       
       const options: any = {
         key: RAZORPAY_KEY_ID, 
-        amount: orderData.amount,
+        amount: orderData.amount, // Amount returned from backend
         currency: CURRENCY,
         name: COMPANY_NAME,
         description: `Order #${orderData.id.slice(-6)}`,
         image: "https://ui-avatars.com/api/?name=Thrift+Co&background=0a0a0a&color=fff",
-        // Note: In Real Mode, order_id is mandatory. 
-        // In Mock Mode, we omit it because our mock ID won't match the Real Key on Razorpay's server.
         ...(USE_MOCK_API ? {} : { order_id: orderData.id }),
+        
         handler: async function (response: any) {
-          // 2. On Success, Verify Payment & Save Order
           try {
-            const verificationPayload = {
-              razorpay_order_id: response.razorpay_order_id,
-              razorpay_payment_id: response.razorpay_payment_id,
-              razorpay_signature: response.razorpay_signature
-            };
-
-            const isVerified = await verifyPayment(verificationPayload);
-
-            if (isVerified) {
-              await createOrder({
+            // 2. Verify & Create Order in one go
+            await verifyAndCreateOrder(
+              {
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature
+              },
+              {
+                // We pass this data for the Record, but backend uses the Transaction ID to verify "Paid" status
                 userId: user._id,
                 userName: user.name,
                 userEmail: user.email,
                 items,
                 shippingAddress: address,
-                totalAmount,
-                paymentDetails: {
-                  razorpayOrderId: response.razorpay_order_id || `demo_oid_${Date.now()}`,
-                  paymentMethod: 'Razorpay',
-                  status: 'SUCCESS'
-                }
-              });
-              clearCart();
-              // Small delay to ensure alert is seen
-              setTimeout(() => {
-                alert('Payment Successful! Order Placed.');
-                navigate('/orders');
-              }, 100);
-            } else {
-              alert('Payment verification failed. Please contact support.');
-            }
-          } catch (err) {
-            console.error("Order creation failed", err);
-            alert("Payment successful but order creation failed. Please contact support.");
+                totalAmount: orderData.amount / 100, // Normalized amount
+              }
+            );
+
+            clearCart();
+            setTimeout(() => {
+              alert('Payment Successful! Order Placed.');
+              navigate('/orders');
+            }, 100);
+
+          } catch (err: any) {
+            console.error("Order verification failed", err);
+            alert(`Payment succeeded but order creation failed: ${err.message || 'Unknown error'}`);
           }
         },
         prefill: {
           name: address.name,
           email: user.email,
-          contact: address.phone // Critical for UPI Intent on mobile
-        },
-        notes: {
-          address: `${address.addressLine}, ${address.city}`
+          contact: address.phone
         },
         theme: {
-          color: "#0a0a0a", // Primary brand color
-          backdrop_color: "#FFFFFF"
-        },
-        // Configuration to prioritize UPI
-        config: {
-          display: {
-            blocks: {
-              banks: {
-                name: "Pay via UPI / Cards",
-                instruments: [
-                  {
-                    method: "upi"
-                  },
-                  {
-                    method: "card"
-                  },
-                  {
-                    method: "netbanking"
-                  }
-                ],
-              },
-            },
-            sequence: ["block.banks"],
-            preferences: {
-              show_default_blocks: false,
-            },
-          },
+          color: "#0a0a0a"
         },
         modal: {
           ondismiss: function() {
@@ -156,7 +117,6 @@ const Checkout = () => {
         }
       };
 
-      // Handle Mock/Demo Mode explicitly for smooth preview
       const rzp1 = new window.Razorpay(options);
       rzp1.on('payment.failed', function (response: any){
           alert(`Payment Failed: ${response.error.description}`);
@@ -183,7 +143,7 @@ const Checkout = () => {
             </h2>
             <div className="space-y-4">
               <input required name="name" placeholder="Full Name" value={address.name} onChange={handleInputChange} className="w-full p-4 border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-accent/20 transition-all text-sm font-medium" />
-              <input required name="phone" placeholder="Phone Number (Required for UPI)" value={address.phone} onChange={handleInputChange} className="w-full p-4 border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-accent/20 transition-all text-sm font-medium" />
+              <input required name="phone" placeholder="Phone Number" value={address.phone} onChange={handleInputChange} className="w-full p-4 border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-accent/20 transition-all text-sm font-medium" />
               <input required name="addressLine" placeholder="Address Line" value={address.addressLine} onChange={handleInputChange} className="w-full p-4 border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-accent/20 transition-all text-sm font-medium" />
               <div className="grid grid-cols-2 gap-4">
                 <input required name="city" placeholder="City" value={address.city} onChange={handleInputChange} className="w-full p-4 border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-accent/20 transition-all text-sm font-medium" />
@@ -197,25 +157,9 @@ const Checkout = () => {
             <h2 className="text-sm font-black uppercase text-gray-400 tracking-widest mb-4 flex items-center gap-2">
               <Smartphone className="w-4 h-4" /> Payment Method
             </h2>
-            <div className="p-4 bg-gray-50 rounded-xl border border-gray-100 mb-4">
-               <div className="flex items-center gap-3 mb-3">
-                 <div className="flex -space-x-2">
-                    <div className="w-8 h-8 rounded-full bg-white border border-gray-200 flex items-center justify-center p-1 shadow-sm z-30">
-                      <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/f/f2/Google_Pay_Logo.svg/1200px-Google_Pay_Logo.svg.png" alt="GPay" className="w-full h-full object-contain" />
-                    </div>
-                    <div className="w-8 h-8 rounded-full bg-white border border-gray-200 flex items-center justify-center p-1 shadow-sm z-20">
-                      <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/PhonePe_Logo.svg/2560px-PhonePe_Logo.svg.png" alt="PhonePe" className="w-full h-full object-contain" />
-                    </div>
-                    <div className="w-8 h-8 rounded-full bg-white border border-gray-200 flex items-center justify-center p-1 shadow-sm z-10">
-                      <img src="https://upload.wikimedia.org/wikipedia/commons/2/24/Paytm_Logo_%28standalone%29.svg" alt="Paytm" className="w-full h-full object-contain" />
-                    </div>
-                 </div>
-                 <span className="text-xs font-bold text-gray-700">UPI / QR Code</span>
-               </div>
-               <p className="text-[10px] text-gray-400 font-medium leading-relaxed">
-                 Pay instantly via Google Pay, PhonePe, Paytm or any UPI app.
-                 Click Pay below to select your preferred app.
-               </p>
+             <div className="p-4 bg-gray-50 rounded-xl border border-gray-100 mb-4">
+               <p className="text-xs font-bold text-gray-700">UPI / Cards / Netbanking</p>
+               <p className="text-[10px] text-gray-400 font-medium">Secured by Razorpay</p>
             </div>
           </div>
           
@@ -224,13 +168,8 @@ const Checkout = () => {
             disabled={loading}
             className="w-full bg-primary text-white py-5 rounded-2xl font-black uppercase tracking-widest hover:bg-accent transition-all shadow-xl shadow-primary/20 disabled:opacity-70 flex items-center justify-center gap-2"
           >
-            {loading ? 'Processing Securely...' : `Pay ₹${totalAmount.toLocaleString()}`}
+            {loading ? 'Processing...' : `Pay ₹${totalAmount.toLocaleString()}`}
           </button>
-          
-          <p className="text-center text-[10px] text-gray-400 font-medium">
-            <ShieldCheck className="w-3 h-3 inline mr-1" />
-            Verified by Razorpay. 100% Secure Transaction.
-          </p>
         </form>
 
         <div className="h-fit">

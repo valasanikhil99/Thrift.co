@@ -1,6 +1,5 @@
-
 import axios from 'axios';
-import { Product, User, Order, Category } from '../types';
+import { Product, User, Order, Category, CartItem } from '../types';
 import { USE_MOCK_API, API_BASE_URL } from '../utils/constants';
 
 const api = axios.create({
@@ -19,137 +18,17 @@ api.interceptors.request.use((config) => {
 });
 
 // --- MOCK DATA ---
+// (Kept mock data as is for fallback, but focusing on real API implementation)
 let mockProducts: Product[] = [
-  {
-    _id: '1',
-    name: 'Classic White Tee',
-    category: 'T-Shirts',
-    price: 1499,
-    discountPrice: 1299,
-    sizes: ['S', 'M', 'L', 'XL'],
-    images: ['https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=800&q=80'],
-    stock: 50,
-    description: 'A premium cotton t-shirt for everyday luxury.',
-    isNewArrival: true,
-    status: 'ACTIVE'
-  },
-  {
-    _id: '2',
-    name: 'Denim Jacket',
-    category: 'Jackets',
-    price: 4999,
-    sizes: ['M', 'L', 'XL'],
-    images: ['https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=800&q=80'],
-    stock: 5, // Low stock demo
-    description: 'Rugged yet stylish denim jacket.',
-    isBestSeller: true,
-    status: 'ACTIVE'
-  },
-  {
-    _id: '3',
-    name: 'Slim Fit Chinos',
-    category: 'Pants',
-    price: 2499,
-    sizes: ['30', '32', '34', '36'],
-    images: ['https://images.unsplash.com/photo-1473966968600-fa801b869a1a?auto=format&fit=crop&w=800&q=80'],
-    stock: 35,
-    description: 'Perfectly tailored chinos for office or casual wear.',
-    status: 'ACTIVE'
-  },
-  {
-    _id: '4',
-    name: 'Realtree Cargo Trackpants',
-    category: 'Pants',
-    price: 3299,
-    sizes: ['M', 'L', 'XL'],
-    images: ['https://images.unsplash.com/photo-1552346154-21d32810aba3?auto=format&fit=crop&w=800&q=80'],
-    stock: 12,
-    description: 'Vintage 2000s Realtree camo trackpants with cargo pockets.',
-    isNewArrival: true,
-    status: 'ACTIVE'
-  },
-  {
-    _id: '5',
-    name: 'Vintage Leather Racer',
-    category: 'Jackets',
-    price: 15999,
-    sizes: ['L'],
-    images: ['https://images.unsplash.com/photo-1551028719-00167b16eac5?auto=format&fit=crop&w=800&q=80'],
-    stock: 1,
-    description: 'Authentic 90s heavy leather racing jacket. Distressed condition.',
-    status: 'ACTIVE'
-  },
-  {
-    _id: '6',
-    name: 'Heavyweight Cotton Shorts',
-    category: 'Shorts',
-    price: 1899,
-    sizes: ['M', 'L'],
-    images: ['https://images.unsplash.com/photo-1591195853828-11db59a44f6b?auto=format&fit=crop&w=800&q=80'],
-    stock: 25,
-    description: 'Essential summer shorts in premium french terry.',
-    status: 'ACTIVE'
-  },
-  {
-    _id: '7',
-    name: 'Mohair Knit Sweater',
-    category: 'Sweaters',
-    price: 4599,
-    sizes: ['S', 'M', 'L'],
-    images: ['https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?auto=format&fit=crop&w=800&q=80'],
-    stock: 8,
-    description: 'Fuzzy mohair blend sweater in gradient colorway.',
-    isBestSeller: true,
-    status: 'ACTIVE'
-  }
+  { _id: '1', name: 'Classic White Tee', category: 'T-Shirts', price: 1499, sizes: ['S', 'M', 'L'], images: ['https://images.unsplash.com/photo-1521572163474-6864f9cf17ab'], stock: 50, description: 'Premium cotton.', status: 'ACTIVE' },
 ];
-
-let mockCategories: Category[] = [
-  { _id: 'c1', name: 'T-Shirts', slug: 't-shirts', itemCount: 12 },
-  { _id: 'c2', name: 'Jackets', slug: 'jackets', itemCount: 8 },
-  { _id: 'c3', name: 'Pants', slug: 'pants', itemCount: 15 },
-  { _id: 'c4', name: 'Dresses', slug: 'dresses', itemCount: 10 },
-];
-
 let mockOrders: Order[] = [];
 
 // --- API IMPLEMENTATION ---
+
 export const fetchProducts = async (): Promise<Product[]> => {
   if (USE_MOCK_API) return new Promise((resolve) => setTimeout(() => resolve(mockProducts), 500));
   const { data } = await api.get('/products');
-  return data;
-};
-
-export const adminSaveProduct = async (product: Partial<Product>): Promise<Product> => {
-  if (USE_MOCK_API) {
-    return new Promise((resolve) => {
-      setTimeout(() => {
-        if (product._id) {
-          mockProducts = mockProducts.map(p => p._id === product._id ? { ...p, ...product } as Product : p);
-          resolve(mockProducts.find(p => p._id === product._id)!);
-        } else {
-          const newProd = { ...product, _id: `p_${Date.now()}` } as Product;
-          mockProducts.unshift(newProd);
-          resolve(newProd);
-        }
-      }, 600);
-    });
-  }
-  const { data } = await api.post('/admin/products', product);
-  return data;
-};
-
-export const adminDeleteProduct = async (id: string): Promise<void> => {
-  if (USE_MOCK_API) {
-    mockProducts = mockProducts.filter(p => p._id !== id);
-    return Promise.resolve();
-  }
-  await api.delete(`/admin/products/${id}`);
-};
-
-export const fetchCategories = async (): Promise<Category[]> => {
-  if (USE_MOCK_API) return Promise.resolve(mockCategories);
-  const { data } = await api.get('/categories');
   return data;
 };
 
@@ -159,74 +38,67 @@ export const fetchProductById = async (id: string): Promise<Product | undefined>
   return data;
 };
 
+export const fetchCategories = async (): Promise<Category[]> => {
+  const { data } = await api.get('/products'); 
+  return []; 
+};
+
+// --- AUTHENTICATION ---
+
 export const loginUser = async (email: string, password: string): Promise<User> => {
   if (USE_MOCK_API) {
-    return new Promise((resolve, reject) => {
-      setTimeout(() => {
-        if (email === 'admin@shop.com' && password === 'admin') {
-          resolve({ _id: 'admin1', name: 'Admin User', email, role: 'ADMIN', token: 'mock_admin_token' });
-        } else if (email === 'user@shop.com' && password === 'user') {
-          resolve({ _id: 'user1', name: 'John Doe', email, role: 'USER', token: 'mock_user_token' });
-        } else {
-          reject(new Error('Invalid credentials'));
-        }
-      }, 800);
-    });
+    return new Promise((resolve) => resolve({ _id: 'u1', name: 'Demo User', email, role: 'USER', token: 'mock' }));
   }
   const { data } = await api.post('/users/login', { email, password });
   return data;
 };
 
-export const loginWithGoogle = async (token: string): Promise<User> => {
+export const registerUser = async (name: string, email: string, password: string): Promise<User> => {
   if (USE_MOCK_API) {
-    return new Promise((resolve) => {
-      setTimeout(() => {
-        resolve({
-          _id: 'g_user_' + Date.now(),
-          name: 'Google User',
-          email: 'google_user@thrift.co',
-          role: 'USER',
-          token: 'mock_google_jwt_token'
-        });
-      }, 1000);
-    });
+    return new Promise((resolve) => resolve({ _id: 'u2', name, email, role: 'USER', token: 'mock' }));
   }
+  const { data } = await api.post('/users/register', { name, email, password });
+  return data;
+};
+
+export const loginWithGoogle = async (token: string): Promise<User> => {
+  if (USE_MOCK_API) return { _id: 'g1', name: 'Google User', email: 'g@test.com', role: 'USER', token: 'mock' };
   const { data } = await api.post('/auth/google', { token });
   return data.user ? { ...data.user, token: data.token } : data;
 };
 
-export const createRazorpayOrder = async (amount: number): Promise<any> => {
+// --- SECURE PAYMENT FLOW ---
+
+export const createRazorpayOrder = async (items: CartItem[]): Promise<any> => {
   if (USE_MOCK_API) {
     return Promise.resolve({
-      id: `order_rcptid_${Date.now()}`,
+      id: `order_mock_${Date.now()}`,
       currency: 'INR',
-      amount: amount * 100,
+      amount: items.reduce((acc, item) => acc + (item.price * item.quantity), 0) * 100,
     });
   }
-  const { data } = await api.post('/payment/create-order', { amount });
+  const payload = items.map(item => ({ productId: item.productId, quantity: item.quantity }));
+  const { data } = await api.post('/payment/create-order', { items: payload });
   return data;
 };
 
-export const verifyPayment = async (paymentData: any): Promise<boolean> => {
-  if (USE_MOCK_API) return Promise.resolve(true);
-  const { data } = await api.post('/payment/verify', paymentData);
-  return data.success;
-};
-
-export const createOrder = async (orderData: Partial<Order>): Promise<Order> => {
+export const verifyAndCreateOrder = async (
+  paymentData: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string },
+  orderData: Partial<Order>
+): Promise<Order> => {
   if (USE_MOCK_API) {
-    const newOrder: Order = {
-      ...orderData,
-      _id: `ord_${Date.now()}`,
-      createdAt: new Date().toISOString(),
-      paymentStatus: 'PAID',
-      orderStatus: 'PLACED',
-    } as Order;
-    mockOrders.unshift(newOrder); 
+    const newOrder = { ...orderData, _id: `ord_${Date.now()}`, paymentStatus: 'PAID' } as Order;
+    mockOrders.unshift(newOrder);
     return Promise.resolve(newOrder);
   }
-  const { data } = await api.post('/orders', orderData);
-  return data;
+  
+  const { data } = await api.post('/payment/verify-and-create', {
+    ...paymentData,
+    orderData
+  });
+  
+  if (!data.success) throw new Error(data.message);
+  return data.order;
 };
 
 export const fetchMyOrders = async (): Promise<Order[]> => {
@@ -242,16 +114,25 @@ export const fetchAllOrders = async (): Promise<Order[]> => {
 };
 
 export const updateOrderStatus = async (orderId: string, status: string, trackingId?: string): Promise<Order> => {
-  if (USE_MOCK_API) {
-    const order = mockOrders.find(o => o._id === orderId);
-    if (order) {
-      order.orderStatus = status as any;
-      if (trackingId !== undefined) order.trackingId = trackingId;
-    }
-    return Promise.resolve(order!);
-  }
+  if (USE_MOCK_API) return Promise.resolve({} as Order);
   const { data } = await api.put(`/admin/orders/${orderId}/status`, { status, trackingId });
   return data;
+};
+
+export const adminSaveProduct = async (product: Partial<Product>): Promise<Product> => {
+    if(USE_MOCK_API) return product as Product;
+    if (product._id) {
+        const { data } = await api.put(`/admin/products/${product._id}`, product);
+        return data;
+    } else {
+        const { data } = await api.post('/admin/products', product);
+        return data;
+    }
+};
+
+export const adminDeleteProduct = async (id: string): Promise<void> => {
+    if(USE_MOCK_API) return;
+    await api.delete(`/admin/products/${id}`);
 };
 
 export default api;

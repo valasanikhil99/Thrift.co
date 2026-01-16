@@ -6,31 +6,55 @@ import Razorpay from 'razorpay';
 import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
+import helmet from 'helmet';
+
+// Import Modular Files
+import authRoutes from './routes/authRoutes';
+import { protect, admin } from './middleware/authMiddleware';
+import User from './models/User';
 
 dotenv.config();
 
+// --- 1. Environment Variable Validation ---
+const requiredEnvVars = [
+  'MONGO_URI', 
+  'JWT_SECRET', 
+  'RAZORPAY_KEY_ID', 
+  'RAZORPAY_KEY_SECRET',
+  'FRONTEND_URL'
+];
+
+const missingEnv = requiredEnvVars.filter(key => !process.env[key]);
+if (missingEnv.length > 0) {
+  console.error(`CRITICAL ERROR: Missing environment variables: ${missingEnv.join(', ')}`);
+  process.exit(1);
+}
+
 const app = express();
+
+// --- 2. Security Middleware ---
 app.use(express.json() as any);
-// Fix for type mismatch between cors and express types
-app.use(cors() as any);
+
+// Secure CORS
+app.use(cors({
+  origin: process.env.FRONTEND_URL,
+  credentials: true
+}) as any);
+
 app.get("/", (req, res) => {
-  res.status(200).send("Backend API is running");
+  res.status(200).send("Backend API is secure and running");
 });
 
 // --- Database Connection ---
-const mongoURI = process.env.MONGO_URI || 'mongodb://localhost:27017/thriftco';
-mongoose.connect(mongoURI)
+mongoose.connect(process.env.MONGO_URI as string)
   .then(() => console.log('MongoDB Connected'))
-  .catch(err => console.error(err));
+  .catch(err => {
+    console.error('MongoDB Connection Error:', err);
+    process.exit(1);
+  });
 
 // --- Models ---
-const userSchema = new mongoose.Schema({
-  name: { type: String, required: true },
-  email: { type: String, required: true, unique: true },
-  password: { type: String, required: true },
-  role: { type: String, enum: ['USER', 'ADMIN'], default: 'USER' },
-}, { timestamps: true });
-const User = mongoose.model('User', userSchema);
+// (User model is now imported from ./models/User.ts)
 
 const productSchema = new mongoose.Schema({
   name: String,
@@ -68,55 +92,33 @@ const Order = mongoose.model('Order', orderSchema);
 
 // --- Razorpay Instance ---
 const razorpay = new Razorpay({
-  key_id: process.env.RAZORPAY_KEY_ID || 'rzp_test_RrnzCN7VQt53gP',
-  key_secret: process.env.RAZORPAY_KEY_SECRET || 'XLXvwv58zcSP40xXPzOwmNsT'
+  key_id: process.env.RAZORPAY_KEY_ID as string,
+  key_secret: process.env.RAZORPAY_KEY_SECRET as string
 });
-
-// --- Middleware ---
-const protect = (req: any, res: any, next: any) => {
-  const token = req.headers.authorization?.split(' ')[1];
-  if (!token) return res.status(401).json({ message: 'Not authorized' });
-  try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET as string);
-    req.user = decoded;
-    next();
-  } catch (err) {
-    res.status(401).json({ message: 'Token failed' });
-  }
-};
-
-const admin = (req: any, res: any, next: any) => {
-  if (req.user && req.user.role === 'ADMIN') {
-    next();
-  } else {
-    res.status(403).json({ message: 'Admin only' });
-  }
-};
 
 // --- Routes ---
 
-// 1. Auth
-app.post('/api/users/register', async (req: any, res: any) => {
-  const { name, email, password } = req.body;
-  const hashedPassword = await bcrypt.hash(password, 10);
-  try {
-    const user = await User.create({ name, email, password: hashedPassword });
-    const token = jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET as string, { expiresIn: '30d' });
-    res.json({ _id: user._id, name, email, role: user.role, token });
-  } catch (err) {
-    res.status(400).json({ message: 'User already exists' });
-  }
-});
+// 1. Auth Routes (Modularized)
+app.use('/api/users', authRoutes);
 
-app.post('/api/users/login', async (req: any, res: any) => {
-  const { email, password } = req.body;
-  const user = await User.findOne({ email });
-  if (user && (await bcrypt.compare(password, user.password))) {
-    const token = jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET as string, { expiresIn: '30d' });
-    res.json({ _id: user._id, name, email, role: user.role, token });
-  } else {
-    res.status(401).json({ message: 'Invalid credentials' });
-  }
+// Google Auth Placeholder (Keep or move to authRoutes later)
+app.post('/api/auth/google', async (req: any, res: any) => {
+    const { token } = req.body; 
+    const decoded: any = jwt.decode(token); 
+    if (!decoded || !decoded.email) return res.status(400).json({message: 'Invalid Google Token'});
+
+    let user = await User.findOne({ email: decoded.email });
+    if (!user) {
+        // Create user with random password since they logged in via Google
+        const randomPassword = Math.random().toString(36).slice(-8) + Math.random().toString(36).slice(-8);
+        user = await User.create({ 
+            name: decoded.name, 
+            email: decoded.email, 
+            password: randomPassword 
+        });
+    }
+    const jwtToken = jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET as string, { expiresIn: '30d' });
+    res.json({ user: { _id: user._id, name: user.name, email: user.email, role: user.role }, token: jwtToken });
 });
 
 // 2. Products
@@ -126,9 +128,13 @@ app.get('/api/products', async (req: any, res: any) => {
 });
 
 app.get('/api/products/:id', async (req: any, res: any) => {
-  const product = await Product.findById(req.params.id);
-  if (product) res.json(product);
-  else res.status(404).json({ message: 'Product not found' });
+  try {
+    const product = await Product.findById(req.params.id);
+    if (product) res.json(product);
+    else res.status(404).json({ message: 'Product not found' });
+  } catch (e) {
+    res.status(404).json({ message: 'Product not found' });
+  }
 });
 
 app.post('/api/admin/products', protect, admin, async (req: any, res: any) => {
@@ -151,52 +157,89 @@ app.delete('/api/admin/products/:id', protect, admin, async (req: any, res: any)
     res.json({ message: 'Product deleted' });
 });
 
-// 3. Payment (Razorpay)
+// 3. Payment & Orders (SECURE FLOW)
+
+// Step A: Create Order (Calculates price on server to prevent tampering)
 app.post('/api/payment/create-order', protect, async (req: any, res: any) => {
-  const { amount } = req.body; // Amount in INR
-  const options = {
-    amount: amount * 100, // Amount in paise
-    currency: 'INR',
-    receipt: `receipt_${Date.now()}`
-  };
+  const { items } = req.body; 
+  
+  if (!items || !Array.isArray(items) || items.length === 0) {
+    return res.status(400).json({ message: 'No items in order' });
+  }
+
   try {
+    let totalAmount = 0;
+    for (const item of items) {
+      const product = await Product.findById(item.productId);
+      if (product) {
+        totalAmount += product.price * item.quantity;
+      }
+    }
+
+    if (totalAmount === 0) return res.status(400).json({ message: 'Invalid total amount' });
+
+    const options = {
+      amount: totalAmount * 100,
+      currency: 'INR',
+      receipt: `receipt_${Date.now()}_${req.user.id.slice(-4)}`
+    };
+
     const order = await razorpay.orders.create(options);
-    res.json(order);
+    res.json({ ...order, calculatedAmount: totalAmount });
   } catch (error) {
-    res.status(500).json({ message: 'Something went wrong' });
+    console.error("Razorpay Error:", error);
+    res.status(500).json({ message: 'Payment initialization failed' });
   }
 });
 
-app.post('/api/payment/verify', protect, async (req: any, res: any) => {
-  const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body;
-  const body = razorpay_order_id + "|" + razorpay_payment_id;
-  const expectedSignature = crypto
-    .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET || 'XLXvwv58zcSP40xXPzOwmNsT')
-    .update(body.toString())
-    .digest('hex');
+// Step B: Verify & Create
+app.post('/api/payment/verify-and-create', protect, async (req: any, res: any) => {
+  const { 
+    razorpay_order_id, 
+    razorpay_payment_id, 
+    razorpay_signature,
+    orderData 
+  } = req.body;
 
-  if (expectedSignature === razorpay_signature) {
-    res.json({ success: true });
-  } else {
-    res.status(400).json({ success: false });
-  }
-});
-
-// 4. Orders
-app.post('/api/orders', protect, async (req: any, res: any) => {
   try {
-    const order = new Order({
-      ...req.body,
-      paymentStatus: 'PAID', // Assuming verify passed
+    const body = razorpay_order_id + "|" + razorpay_payment_id;
+    const expectedSignature = crypto
+      .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET as string)
+      .update(body.toString())
+      .digest('hex');
+
+    if (expectedSignature !== razorpay_signature) {
+      return res.status(400).json({ success: false, message: 'Invalid payment signature' });
+    }
+
+    const newOrder = new Order({
+      userId: req.user.id,
+      userName: req.user.name || orderData.userName,
+      userEmail: orderData.userEmail,
+      items: orderData.items,
+      shippingAddress: orderData.shippingAddress,
+      totalAmount: orderData.totalAmount, 
+      paymentDetails: {
+        razorpayOrderId: razorpay_order_id,
+        razorpayPaymentId: razorpay_payment_id,
+        paymentMethod: 'Razorpay',
+        status: 'SUCCESS',
+        paidAt: new Date()
+      },
+      paymentStatus: 'PAID',
       orderStatus: 'PLACED'
     });
-    const createdOrder = await order.save();
-    res.status(201).json(createdOrder);
+
+    const savedOrder = await newOrder.save();
+    res.status(201).json({ success: true, order: savedOrder });
+
   } catch (err) {
-    res.status(400).json({ message: 'Order creation failed' });
+    console.error("Order Creation Error:", err);
+    res.status(500).json({ success: false, message: 'Payment verified but order creation failed' });
   }
 });
 
+// 4. Order Management
 app.get('/api/orders/myorders', protect, async (req: any, res: any) => {
   const orders = await Order.find({ userId: req.user.id }).sort({ createdAt: -1 });
   res.json(orders);

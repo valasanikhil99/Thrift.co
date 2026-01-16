@@ -1,22 +1,20 @@
-
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { loginUser, loginWithGoogle } from '../services/api';
 import { AlertCircle, ShieldCheck, User as UserIcon, Lock } from 'lucide-react';
 import { GOOGLE_CLIENT_ID, USE_MOCK_API } from '../utils/constants';
 
 const Login = () => {
-  const [email, setEmail] = useState('user@shop.com');
-  const [password, setPassword] = useState('user');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   
   const { login } = useAuth();
   const navigate = useNavigate();
 
-  // Detect if we should use the Mock Google button to avoid 401 errors
-  // We use mock if explicitly enabled OR if the developer hasn't replaced the placeholder ID yet
+  // Detect if we should use the Mock Google button
   const isMockGoogle = USE_MOCK_API || GOOGLE_CLIENT_ID === 'YOUR_GOOGLE_CLIENT_ID';
 
   useEffect(() => {
@@ -41,7 +39,6 @@ const Login = () => {
     try {
       setIsLoading(true);
       setError('');
-      // Send token to backend for verification
       const userData = await loginWithGoogle(response.credential);
       login(userData);
       navigate('/');
@@ -53,12 +50,10 @@ const Login = () => {
     }
   };
 
-  // Simulates a Google Login for testing purposes
   const handleMockGoogleLogin = async () => {
     try {
       setIsLoading(true);
       setError('');
-      // Simulate network delay
       await new Promise(resolve => setTimeout(resolve, 800));
       const userData = await loginWithGoogle("mock_google_token_" + Date.now());
       login(userData);
@@ -77,12 +72,16 @@ const Login = () => {
       ? { e: 'admin@shop.com', p: 'admin' }
       : { e: 'user@shop.com', p: 'user' };
     
+    // Auto-fill states for visual effect
+    setEmail(demoCreds.e);
+    setPassword(demoCreds.p);
+    
     try {
       const userData = await loginUser(demoCreds.e, demoCreds.p);
       login(userData);
       navigate(userData.role === 'ADMIN' ? '/admin' : '/');
-    } catch (err) {
-      setError('Demo authentication failed.');
+    } catch (err: any) {
+      setError(err.response?.data?.message || 'Demo authentication failed.');
     } finally {
       setIsLoading(false);
     }
@@ -96,8 +95,8 @@ const Login = () => {
       const userData = await loginUser(email, password);
       login(userData);
       navigate(userData.role === 'ADMIN' ? '/admin' : '/');
-    } catch (err) {
-      setError('Invalid email or password.');
+    } catch (err: any) {
+      setError(err.response?.data?.message || 'Invalid email or password.');
     } finally {
       setIsLoading(false);
     }
@@ -181,9 +180,16 @@ const Login = () => {
           </button>
         </form>
 
-        <div className="relative my-10">
+        <p className="mt-6 text-center text-xs font-medium text-gray-500">
+          New to the archive?{' '}
+          <Link to="/signup" className="text-primary font-bold hover:text-accent transition-colors">
+            Register for Access
+          </Link>
+        </p>
+
+        <div className="relative my-8">
           <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-gray-100"></div></div>
-          <div className="relative flex justify-center text-[9px]"><span className="px-4 bg-white text-gray-300 uppercase tracking-[0.4em] font-black">Fast Entry</span></div>
+          <div className="relative flex justify-center text-[9px]"><span className="px-4 bg-white text-gray-300 uppercase tracking-[0.4em] font-black">Demo Fast Entry</span></div>
         </div>
 
         {/* Demo Fast-Access */}
@@ -209,11 +215,6 @@ const Login = () => {
             <span className="text-[9px] font-black uppercase tracking-widest text-gray-400 group-hover:text-primary">Curator</span>
           </button>
         </div>
-
-        <p className="mt-10 text-center text-[9px] text-gray-300 font-bold uppercase tracking-widest leading-relaxed">
-          &copy; 2024 THRIFT.CO ARCHIVE SYSTEM <br/>
-          PRIVACY PROTECTED ENTRANCE
-        </p>
       </div>
     </div>
   );
