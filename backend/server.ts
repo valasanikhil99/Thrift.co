@@ -1,4 +1,3 @@
-
 import express from 'express';
 import mongoose from 'mongoose';
 import cors from 'cors';
@@ -12,7 +11,8 @@ dotenv.config();
 
 const app = express();
 app.use(express.json());
-app.use(cors() as any);
+// Fix for type mismatch between cors and express types
+app.use(cors() as express.RequestHandler);
 app.get("/", (req, res) => {
   res.status(200).send("Backend API is running");
 });
