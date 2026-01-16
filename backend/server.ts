@@ -10,9 +10,9 @@ import bcrypt from 'bcryptjs';
 dotenv.config();
 
 const app = express();
-app.use(express.json());
+app.use(express.json() as any);
 // Fix for type mismatch between cors and express types
-app.use(cors() as express.RequestHandler);
+app.use(cors() as any);
 app.get("/", (req, res) => {
   res.status(200).send("Backend API is running");
 });
