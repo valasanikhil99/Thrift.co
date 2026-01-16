@@ -54,7 +54,10 @@ const orderSchema = new mongoose.Schema({
   },
   trackingId: {
     type: String
-  }
+  },
+  // Audit flags for email notifications
+  adminEmailSent: { type: Boolean, default: false },
+  customerEmailSent: { type: Boolean, default: false }
 }, {
   timestamps: true
 });
