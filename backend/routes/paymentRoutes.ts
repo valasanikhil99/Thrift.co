@@ -4,7 +4,6 @@ import crypto from 'crypto';
 import Product from '../models/Product';
 import Order from '../models/Order'; 
 import { protect } from '../middleware/authMiddleware';
-import { sendAdminOrderEmail, sendCustomerOrderEmail } from '../utils/emailService';
 
 const router = express.Router();
 
@@ -123,25 +122,6 @@ router.post('/verify-and-create', protect, async (req: any, res: any) => {
     });
 
     const savedOrder = await newOrder.save();
-
-    // 3. Send Emails (Non-blocking: Order success does not depend on email success)
-    try {
-      // Execute in parallel for speed
-      const [adminSent, customerSent] = await Promise.all([
-        sendAdminOrderEmail(savedOrder),
-        sendCustomerOrderEmail(savedOrder)
-      ]);
-
-      // Update order with email status audit (optional but good practice)
-      if (adminSent || customerSent) {
-        savedOrder.adminEmailSent = adminSent;
-        savedOrder.customerEmailSent = customerSent;
-        await savedOrder.save();
-      }
-    } catch (emailError) {
-      console.error("⚠️ Email Notification Error (Background Process):", emailError);
-      // We do NOT return an error to the client here, because the order and payment are already successful.
-    }
 
     res.status(201).json({ success: true, order: savedOrder });
 
