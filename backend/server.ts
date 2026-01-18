@@ -1,4 +1,4 @@
-import express from 'express';
+import express, { Express, Request, Response } from 'express';
 import mongoose from 'mongoose';
 import cors from 'cors';
 import dotenv from 'dotenv';
@@ -18,19 +18,25 @@ import { protect, admin } from './middleware/authMiddleware';
 
 dotenv.config();
 
-// --- Validation ---
+// --- 1. Environment Validation ---
 if (!process.env.MONGO_URI || !process.env.RAZORPAY_KEY_SECRET || !process.env.RAZORPAY_KEY_ID) {
   console.error("FATAL: Missing critical environment variables (MONGO_URI, RAZORPAY_KEY_SECRET, or RAZORPAY_KEY_ID).");
   (process as any).exit(1);
 }
 
-const app = express();
+const app: Express = express();
 
-// --- Security & Body Parsing ---
-app.use(helmet() as any); 
-app.use(express.json() as any);
+// --- 2. Security & Middleware Configuration ---
 
-// --- CORS Configuration ---
+// A. Security Headers (Helmet)
+// Sets various HTTP headers to secure the app (XSS filter, HSTS, etc.)
+app.use(helmet());
+
+// B. Body Parsing
+// Parse incoming JSON requests with a reasonable size limit to prevent DoS
+app.use(express.json({ limit: '10mb' }));
+
+// C. Centralized CORS Configuration
 const allowedOrigins = [
   'http://localhost:5173',               // Local Development
   'https://thriftco.co.in',              // Production Custom Domain
@@ -38,17 +44,19 @@ const allowedOrigins = [
   process.env.FRONTEND_URL               // Render Env Variable (Fallback)
 ].filter(Boolean) as string[];
 
-const corsOptions = {
-  origin: (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
-    // 1. Allow requests with no origin (Postman, Mobile Apps, Server-to-Server)
-    if (!origin) return callback(null, true);
+const corsOptions: cors.CorsOptions = {
+  origin: (origin, callback) => {
+    // 1. Allow requests with no origin (e.g., Postman, Mobile Apps, Server-to-Server calls)
+    if (!origin) {
+      return callback(null, true);
+    }
 
-    // 2. Check allowed list
+    // 2. Check strict whitelist
     if (allowedOrigins.includes(origin)) {
       return callback(null, true);
     }
 
-    // 3. Allow Dynamic Vercel Preview Deployments (*.vercel.app)
+    // 3. Allow Dynamic Vercel Preview Deployments (e.g., project-name-git-branch.vercel.app)
     if (origin.endsWith('.vercel.app')) {
       return callback(null, true);
     }
@@ -57,18 +65,22 @@ const corsOptions = {
     console.warn(`🚫 Blocked by CORS: ${origin}`);
     return callback(new Error('Not allowed by CORS'));
   },
-  credentials: true, // Allow cookies/headers
+  credentials: true, // Allow cookies and authorization headers
   methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With"]
+  allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With", "Accept"],
+  preflightContinue: false,
+  optionsSuccessStatus: 204
 };
 
-// Apply CORS middleware globally
+// Apply CORS globally
 app.use(cors(corsOptions));
 
-// Explicitly handle preflight requests (OPTIONS) for all routes
-app.options('*', cors(corsOptions) as any);
+// Enable Preflight (OPTIONS) for all routes
+// This fixes "Method Not Allowed" or "CORS error" on complex requests (PUT/DELETE/Auth headers)
+app.options('*', cors(corsOptions));
 
-// --- Robust Admin Seeding (Auto-Repair) ---
+
+// --- 3. Admin Seeding (Auto-Repair) ---
 const seedAdmin = async () => {
   const adminEmail = process.env.ADMIN_EMAIL;
   const adminPassword = process.env.ADMIN_PASSWORD;
@@ -96,7 +108,7 @@ const seedAdmin = async () => {
         }
         
         await user.save();
-        console.log(`✅ Admin account repaired. You can now login with the password in your Environment Variables.`);
+        console.log(`✅ Admin account repaired. Login with the password in your Environment Variables.`);
       } else {
         console.log('✅ Admin check passed: Credentials and Role are in sync.');
       }
@@ -115,13 +127,13 @@ const seedAdmin = async () => {
   }
 };
 
-// --- Routes ---
+// --- 4. Routes ---
 app.use('/api/users', authRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/payment', paymentRoutes);
 app.use('/api/orders', orderRoutes);
 
-// Legacy Admin Route
+// Legacy Admin Route (Consider moving to orderRoutes in future refactor)
 app.get('/api/admin/orders', protect, admin, async (req: any, res: any) => {
   try {
     const orders = await Order.find({}).sort({ createdAt: -1 });
@@ -131,16 +143,17 @@ app.get('/api/admin/orders', protect, admin, async (req: any, res: any) => {
   }
 });
 
+// Health Check
 app.get('/', (req, res) => {
   res.send('API is running secure.');
 });
 
-// --- DB Connect & Start ---
+// --- 5. DB Connect & Server Start ---
 mongoose.connect(process.env.MONGO_URI as string)
   .then(async () => {
     console.log('MongoDB Connected');
     
-    // Execute Seeder
+    // Execute Admin Seeder
     await seedAdmin();
 
     const PORT = process.env.PORT || 5000;
