@@ -26,38 +26,47 @@ if (!process.env.MONGO_URI || !process.env.RAZORPAY_KEY_SECRET || !process.env.R
 
 const app = express();
 
-app.use(express.json() as any);
+// --- Security & Body Parsing ---
 app.use(helmet() as any); 
+app.use(express.json() as any);
 
 // --- CORS Configuration ---
-app.use(cors({
-  origin: (origin, callback) => {
+const allowedOrigins = [
+  'http://localhost:5173',               // Local Development
+  'https://thriftco.co.in',              // Production Custom Domain
+  'https://www.thriftco.co.in',          // WWW Subdomain
+  process.env.FRONTEND_URL               // Render Env Variable (Fallback)
+].filter(Boolean) as string[];
+
+const corsOptions = {
+  origin: (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
     // 1. Allow requests with no origin (Postman, Mobile Apps, Server-to-Server)
     if (!origin) return callback(null, true);
 
-    // 2. Define strict allowed origins (Localhost & Production Domain)
-    const allowedOrigins = [
-      'http://localhost:5173',
-      process.env.FRONTEND_URL // Defined in Render Environment Variables
-    ].filter(Boolean); // Filter out undefined if env var is missing
-
-    // 3. Check exact matches
+    // 2. Check allowed list
     if (allowedOrigins.includes(origin)) {
       return callback(null, true);
     }
 
-    // 4. Allow Dynamic Vercel Preview Deployments (*.vercel.app)
+    // 3. Allow Dynamic Vercel Preview Deployments (*.vercel.app)
     if (origin.endsWith('.vercel.app')) {
       return callback(null, true);
     }
 
-    // 5. Block all other origins
+    // 4. Block all other origins
     console.warn(`🚫 Blocked by CORS: ${origin}`);
     return callback(new Error('Not allowed by CORS'));
   },
-  credentials: true,
-  methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"]
-}));
+  credentials: true, // Allow cookies/headers
+  methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With"]
+};
+
+// Apply CORS middleware globally
+app.use(cors(corsOptions));
+
+// Explicitly handle preflight requests (OPTIONS) for all routes
+app.options('*', cors(corsOptions) as any);
 
 // --- Robust Admin Seeding (Auto-Repair) ---
 const seedAdmin = async () => {
