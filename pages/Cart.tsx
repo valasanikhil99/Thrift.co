@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
@@ -8,86 +9,103 @@ const Cart = () => {
 
   if (items.length === 0) {
     return (
-      <div className="text-center py-20">
-        <h2 className="text-2xl font-bold mb-4">Your bag is empty</h2>
-        <Link to="/" className="text-accent hover:underline">Continue Shopping</Link>
+      <div className="min-h-[70vh] flex flex-col items-center justify-center text-center">
+        <h2 className="text-3xl font-black uppercase tracking-tighter mb-4 text-primary">Your bag is empty</h2>
+        <p className="text-gray-500 mb-8 font-medium">Looks like you haven't found your grail yet.</p>
+        <Link to="/" className="px-8 py-4 bg-primary text-white rounded-full font-black text-xs uppercase tracking-[0.2em] hover:bg-accent transition-all shadow-xl shadow-primary/10">
+          Explore Archive
+        </Link>
       </div>
     );
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-      <h1 className="text-3xl font-bold mb-8">Shopping Bag</h1>
+    <div className="min-h-screen bg-white pt-32 pb-20">
+      <div className="max-w-7xl mx-auto px-6 lg:px-8">
+        <h1 className="text-4xl font-black uppercase tracking-tighter mb-12 border-b border-gray-100 pb-8">Shopping Bag <span className="text-gray-300 text-2xl ml-2">({items.length})</span></h1>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
-        <div className="lg:col-span-2 space-y-6">
-          {items.map((item) => (
-            <div key={`${item.productId}-${item.size}`} className="flex gap-6 p-4 bg-white rounded-xl shadow-sm border border-gray-100">
-              <div className="w-24 h-32 bg-gray-100 rounded-md overflow-hidden flex-shrink-0">
-                <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
-              </div>
-              
-              <div className="flex-1 flex flex-col justify-between">
-                <div>
-                  <div className="flex justify-between items-start">
-                    <h3 className="font-semibold text-lg">{item.name}</h3>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-16">
+          
+          {/* Cart Items List */}
+          <div className="lg:col-span-2 space-y-8">
+            {items.map((item) => (
+              <div key={`${item.productId}-${item.size}`} className="flex gap-6 pb-8 border-b border-gray-100 last:border-0">
+                <div className="w-32 aspect-[3/4] bg-gray-50 rounded-xl overflow-hidden flex-shrink-0 border border-gray-100">
+                  <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
+                </div>
+                
+                <div className="flex-1 flex flex-col justify-between py-1">
+                  <div>
+                    <div className="flex justify-between items-start mb-2">
+                      <h3 className="font-bold text-lg uppercase tracking-tight text-gray-900">{item.name}</h3>
+                      <p className="font-black text-lg">₹{(item.price * item.quantity).toLocaleString()}</p>
+                    </div>
+                    <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">Size: {item.size}</p>
+                  </div>
+
+                  <div className="flex justify-between items-end">
+                    <div className="flex items-center gap-4 bg-gray-50 rounded-lg p-1">
+                      <button 
+                        onClick={() => updateQuantity(item.productId, item.size, item.quantity - 1)}
+                        className="w-8 h-8 flex items-center justify-center bg-white rounded shadow-sm text-gray-600 hover:text-black transition disabled:opacity-50"
+                        disabled={item.quantity <= 1}
+                      >
+                        <Minus className="w-3 h-3" />
+                      </button>
+                      <span className="w-4 text-center text-sm font-bold">{item.quantity}</span>
+                      <button 
+                        onClick={() => updateQuantity(item.productId, item.size, item.quantity + 1)}
+                        className="w-8 h-8 flex items-center justify-center bg-white rounded shadow-sm text-gray-600 hover:text-black transition"
+                      >
+                        <Plus className="w-3 h-3" />
+                      </button>
+                    </div>
+                    
                     <button 
                       onClick={() => removeFromCart(item.productId, item.size)}
-                      className="text-gray-400 hover:text-red-500 transition"
+                      className="text-xs font-bold text-gray-400 hover:text-red-500 transition uppercase tracking-wider underline decoration-gray-200 underline-offset-4"
                     >
-                      <Trash2 className="w-5 h-5" />
+                      Remove
                     </button>
                   </div>
-                  <p className="text-sm text-gray-500 mt-1">Size: {item.size}</p>
-                </div>
-
-                <div className="flex justify-between items-end">
-                  <div className="flex items-center border border-gray-200 rounded-lg">
-                    <button 
-                      onClick={() => updateQuantity(item.productId, item.size, item.quantity - 1)}
-                      className="p-2 hover:bg-gray-50"
-                    >
-                      <Minus className="w-4 h-4" />
-                    </button>
-                    <span className="w-8 text-center text-sm">{item.quantity}</span>
-                    <button 
-                      onClick={() => updateQuantity(item.productId, item.size, item.quantity + 1)}
-                      className="p-2 hover:bg-gray-50"
-                    >
-                      <Plus className="w-4 h-4" />
-                    </button>
-                  </div>
-                  <p className="font-bold text-lg">₹{(item.price * item.quantity).toLocaleString()}</p>
                 </div>
               </div>
-            </div>
-          ))}
-        </div>
-
-        <div className="lg:col-span-1">
-          <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 sticky top-24">
-            <h3 className="text-lg font-bold mb-4">Order Summary</h3>
-            <div className="space-y-3 text-gray-600 mb-6">
-              <div className="flex justify-between">
-                <span>Subtotal</span>
-                <span>₹{totalAmount.toLocaleString()}</span>
-              </div>
-              <div className="flex justify-between">
-                <span>Shipping</span>
-                <span className="text-green-600">Free</span>
-              </div>
-            </div>
-            <div className="border-t pt-4 flex justify-between font-bold text-xl mb-6">
-              <span>Total</span>
-              <span>₹{totalAmount.toLocaleString()}</span>
-            </div>
-            <Link 
-              to="/checkout"
-              className="w-full bg-primary text-white py-4 rounded-xl font-semibold hover:bg-gray-800 transition flex items-center justify-center gap-2"
-            >
-              Checkout <ArrowRight className="w-5 h-5" />
-            </Link>
+            ))}
           </div>
+
+          {/* Summary Sticky Card */}
+          <div className="lg:col-span-1">
+            <div className="bg-gray-50 p-8 rounded-[2rem] border border-gray-100 sticky top-32">
+              <h3 className="text-lg font-black uppercase tracking-wider mb-8">Order Summary</h3>
+              
+              <div className="space-y-4 mb-8">
+                <div className="flex justify-between text-sm font-medium text-gray-600">
+                  <span>Subtotal</span>
+                  <span className="text-gray-900 font-bold">₹{totalAmount.toLocaleString()}</span>
+                </div>
+                <div className="flex justify-between text-sm font-medium text-gray-600">
+                  <span>Shipping</span>
+                  <span className="text-emerald-600 font-bold uppercase text-xs">Free Express</span>
+                </div>
+                <div className="pt-4 border-t border-gray-200 flex justify-between items-center">
+                  <span className="font-black uppercase tracking-wider">Total</span>
+                  <span className="text-2xl font-black tracking-tight">₹{totalAmount.toLocaleString()}</span>
+                </div>
+              </div>
+
+              <Link 
+                to="/checkout"
+                className="w-full bg-primary text-white h-14 rounded-xl font-black uppercase tracking-[0.15em] hover:bg-gray-800 transition-all shadow-xl shadow-primary/20 flex items-center justify-center gap-2 group active:scale-[0.98]"
+              >
+                Checkout <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+              </Link>
+              
+              <p className="text-[10px] text-gray-400 text-center mt-6 font-medium leading-relaxed">
+                Secure checkout powered by Razorpay. <br/> All archival pieces are final sale.
+              </p>
+            </div>
+          </div>
+
         </div>
       </div>
     </div>
