@@ -3,15 +3,35 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Thrift.co is a premium curated archive of vintage streetwear, 1-of-1 grails, and luxury artifacts. Shop authenticated trackpants, jackets, and tees." />
+    <meta name="theme-color" content="#000000" />
+    <meta name="robots" content="index, follow" />
+    
+    <!-- Security Headers -->
+    <meta http-equiv="X-Content-Type-Options" content="nosniff">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    
     <title>THRIFT.CO - Premium Archive Curation</title>
+    
+    <!-- Performance: Preconnect to external domains -->
+    <link rel="preconnect" href="https://images.unsplash.com">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdn.tailwindcss.com">
+
+    <!-- Performance: Preload Mobile LCP Image (Hero) -->
+    <link rel="preload" as="image" href="https://images.unsplash.com/photo-1469334031218-e382a71b716b?auto=format&fit=crop&w=800&q=80" media="(max-width: 768px)">
     
     <!-- 
       NOTE: usage of cdn.tailwindcss.com is for development prototyping. 
       For a true production build, install tailwindcss via npm and use a postcss config.
     -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    
+    <!-- Performance: Defer non-critical third-party scripts -->
+    <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
     <script src="https://accounts.google.com/gsi/client" async defer></script>
+    
     <script>
       tailwind.config = {
         theme: {

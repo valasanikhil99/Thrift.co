@@ -52,6 +52,7 @@ const Navbar = () => {
               <Search className={`w-3.5 h-3.5 ${scrolled || !isHome ? 'text-gray-400' : 'text-white/70'}`} />
               <input 
                 placeholder="SEARCH ARCHIVES" 
+                aria-label="Search"
                 className={`bg-transparent border-none outline-none text-[10px] font-bold uppercase tracking-widest px-3 w-full placeholder:text-current opacity-70 focus:opacity-100 ${scrolled || !isHome ? 'text-black' : 'text-white'}`}
               />
             </div>
@@ -63,7 +64,7 @@ const Navbar = () => {
                 </Link>
               )}
 
-              <Link to="/cart" className={`relative transition-colors p-1 ${scrolled || !isHome ? 'text-black hover:opacity-70' : 'text-white hover:opacity-70'}`}>
+              <Link to="/cart" aria-label="Shopping Cart" className={`relative transition-colors p-1 ${scrolled || !isHome ? 'text-black hover:opacity-70' : 'text-white hover:opacity-70'}`}>
                 <ShoppingBag className="w-5 h-5 stroke-[1.5]" />
                 {cartCount > 0 && (
                   <span className={`absolute -top-1 -right-1 text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center ${scrolled || !isHome ? 'bg-black text-white' : 'bg-white text-black'}`}>
@@ -74,10 +75,10 @@ const Navbar = () => {
 
               {user ? (
                 <div className={`flex items-center gap-6 pl-6 border-l ${scrolled || !isHome ? 'border-gray-200' : 'border-white/20'}`}>
-                  <Link to="/orders" className={`transition-colors ${scrolled || !isHome ? 'text-gray-500 hover:text-black' : 'text-white/70 hover:text-white'}`} title="My Orders">
+                  <Link to="/orders" aria-label="My Orders" className={`transition-colors ${scrolled || !isHome ? 'text-gray-500 hover:text-black' : 'text-white/70 hover:text-white'}`} title="My Orders">
                     <Package className="w-5 h-5 stroke-[1.5]" />
                   </Link>
-                  <button onClick={handleLogout} className={`transition-colors ${scrolled || !isHome ? 'text-gray-500 hover:text-red-500' : 'text-white/70 hover:text-red-400'}`} title="Logout">
+                  <button onClick={handleLogout} aria-label="Logout" className={`transition-colors ${scrolled || !isHome ? 'text-gray-500 hover:text-red-500' : 'text-white/70 hover:text-red-400'}`} title="Logout">
                     <LogOut className="w-5 h-5 stroke-[1.5]" />
                   </button>
                 </div>
@@ -88,7 +89,11 @@ const Navbar = () => {
               )}
             </div>
             
-            <button className={`lg:hidden p-2 ${scrolled || !isHome ? 'text-black' : 'text-white'}`} onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
+            <button 
+              className={`lg:hidden p-2 ${scrolled || !isHome ? 'text-black' : 'text-white'}`} 
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              aria-label={mobileMenuOpen ? "Close Menu" : "Open Menu"}
+            >
               {mobileMenuOpen ? <X className="w-6 h-6 stroke-[1.5]" /> : <Menu className="w-6 h-6 stroke-[1.5]" />}
             </button>
           </div>

@@ -61,10 +61,19 @@ const Home = () => {
         <section className="relative h-screen w-full flex items-center justify-center overflow-hidden bg-black text-white">
           {/* Background Image with Reveal Animation */}
           <div className="absolute inset-0 z-0">
+             {/* LCP OPTIMIZATION: Use srcset and fetchpriority */}
              <img 
               src="https://images.unsplash.com/photo-1469334031218-e382a71b716b?auto=format&fit=crop&w=2400&q=80"
+              srcSet="
+                https://images.unsplash.com/photo-1469334031218-e382a71b716b?auto=format&fit=crop&w=800&q=80 800w,
+                https://images.unsplash.com/photo-1469334031218-e382a71b716b?auto=format&fit=crop&w=1600&q=80 1600w,
+                https://images.unsplash.com/photo-1469334031218-e382a71b716b?auto=format&fit=crop&w=2400&q=80 2400w
+              "
+              sizes="100vw"
               className="w-full h-full object-cover opacity-40 grayscale animate-scale-reveal"
-              alt="Hero Background"
+              alt="Model wearing vintage streetwear collection in outdoor setting"
+              fetchPriority="high"
+              loading="eager"
              />
              <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-transparent"></div>
           </div>
@@ -86,7 +95,11 @@ const Home = () => {
             </p>
 
             <div className="flex flex-col md:flex-row items-center gap-6 opacity-0 animate-fade-up" style={{ animationDelay: '0.8s' }}>
-              <button onClick={() => window.scrollTo({top: window.innerHeight, behavior: 'smooth'})} className="px-12 py-5 bg-white text-black rounded-full font-bold text-xs uppercase tracking-[0.25em] hover:bg-gray-200 transition-colors">
+              <button 
+                onClick={() => window.scrollTo({top: window.innerHeight, behavior: 'smooth'})} 
+                className="px-12 py-5 bg-white text-black rounded-full font-bold text-xs uppercase tracking-[0.25em] hover:bg-gray-200 transition-colors"
+                aria-label="Scroll to collection"
+              >
                 Enter Collection
               </button>
               <button className="px-12 py-5 border border-white/30 text-white rounded-full font-bold text-xs uppercase tracking-[0.25em] hover:bg-white hover:text-black transition-all">
@@ -127,9 +140,11 @@ const Home = () => {
               key={cat.name} 
               className="group relative aspect-[3/4] overflow-hidden bg-gray-100 opacity-0 animate-fade-up"
               style={{ animationDelay: `${idx * 100}ms` }}
+              aria-label={`Shop ${cat.name}`}
             >
               <img 
                 src={cat.image} 
+                loading="lazy"
                 className="w-full h-full object-cover transition duration-700 grayscale group-hover:grayscale-0 group-hover:scale-110" 
                 alt={cat.name} 
               />
@@ -183,8 +198,9 @@ const Home = () => {
                <div className="aspect-[4/5] overflow-hidden grayscale">
                  <img 
                     src="https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=1200&q=80"
+                    loading="lazy"
                     className="w-full h-full object-cover hover:scale-105 transition duration-1000"
-                    alt="Highlight"
+                    alt="Realtree Camouflage Highlight"
                  />
                </div>
                <div className="absolute -bottom-6 -left-6 w-48 h-48 bg-white text-black p-6 flex flex-col justify-between z-10 hidden lg:flex">
@@ -221,7 +237,7 @@ const Home = () => {
           <div className="flex items-center gap-4 mb-12">
             <div className="px-6 py-3 bg-black text-white rounded-full flex items-center gap-3">
                 <span className="text-[10px] font-bold uppercase tracking-widest">Filter: {categoryFilter}</span>
-                <Link to="/" className="hover:text-gray-300"><X className="w-4 h-4" /></Link>
+                <Link to="/" className="hover:text-gray-300" aria-label="Clear filter"><X className="w-4 h-4" /></Link>
             </div>
           </div>
         )}
@@ -239,10 +255,12 @@ const Home = () => {
                 key={product._id} 
                 className="group block opacity-0 animate-fade-up"
                 style={{ animationDelay: `${idx * 100}ms` }}
+                aria-label={`View ${product.name}`}
               >
                 <div className="relative aspect-[3/4] overflow-hidden bg-gray-50 mb-6">
                   <img 
                     src={product.images[0]} 
+                    loading="lazy"
                     alt={product.name}
                     className="w-full h-full object-cover transition duration-700 ease-in-out group-hover:scale-110"
                   />

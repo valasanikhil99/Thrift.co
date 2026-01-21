@@ -1,24 +1,34 @@
 
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { BrowserRouter as Router, Routes, Route, Link } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 import Navbar from './components/Navbar';
-import Home from './pages/Home';
-import ProductDetails from './pages/ProductDetails';
-import Cart from './pages/Cart';
-import Login from './pages/Login';
-import Signup from './pages/Signup';
-import Checkout from './pages/Checkout';
-import Admin from './pages/Admin';
-import AdminLogin from './pages/AdminLogin';
-import OrderHistory from './pages/OrderHistory';
 import ProtectedRoute from './components/ProtectedRoute';
 import AIStylist from './components/AIStylist';
 
-// Legal Pages
-import Contact from './pages/Contact';
-import { PrivacyPolicy, RefundPolicy, TermsConditions, ShippingPolicy } from './pages/LegalPages';
+// Lazy Load Pages to reduce Main Bundle size
+const Home = lazy(() => import('./pages/Home'));
+const ProductDetails = lazy(() => import('./pages/ProductDetails'));
+const Cart = lazy(() => import('./pages/Cart'));
+const Login = lazy(() => import('./pages/Login'));
+const Signup = lazy(() => import('./pages/Signup'));
+const Checkout = lazy(() => import('./pages/Checkout'));
+const Admin = lazy(() => import('./pages/Admin'));
+const AdminLogin = lazy(() => import('./pages/AdminLogin'));
+const OrderHistory = lazy(() => import('./pages/OrderHistory'));
+const Contact = lazy(() => import('./pages/Contact'));
+const PrivacyPolicy = lazy(() => import('./pages/LegalPages').then(module => ({ default: module.PrivacyPolicy })));
+const RefundPolicy = lazy(() => import('./pages/LegalPages').then(module => ({ default: module.RefundPolicy })));
+const TermsConditions = lazy(() => import('./pages/LegalPages').then(module => ({ default: module.TermsConditions })));
+const ShippingPolicy = lazy(() => import('./pages/LegalPages').then(module => ({ default: module.ShippingPolicy })));
+
+// Loading Component for Suspense
+const PageLoader = () => (
+  <div className="min-h-[50vh] flex flex-col items-center justify-center">
+    <div className="w-px h-16 bg-gradient-to-b from-transparent via-black to-transparent animate-pulse"></div>
+  </div>
+);
 
 function App() {
   return (
@@ -28,41 +38,43 @@ function App() {
           <div className="min-h-screen flex flex-col">
             <Navbar />
             <main className="flex-grow bg-white">
-              <Routes>
-                <Route path="/" element={<Home />} />
-                <Route path="/product/:id" element={<ProductDetails />} />
-                <Route path="/cart" element={<Cart />} />
-                <Route path="/login" element={<Login />} />
-                <Route path="/signup" element={<Signup />} />
-                
-                {/* Legal Routes */}
-                <Route path="/contact-us" element={<Contact />} />
-                <Route path="/privacy-policy" element={<PrivacyPolicy />} />
-                <Route path="/refund-policy" element={<RefundPolicy />} />
-                <Route path="/terms-conditions" element={<TermsConditions />} />
-                <Route path="/shipping-policy" element={<ShippingPolicy />} />
+              <Suspense fallback={<PageLoader />}>
+                <Routes>
+                  <Route path="/" element={<Home />} />
+                  <Route path="/product/:id" element={<ProductDetails />} />
+                  <Route path="/cart" element={<Cart />} />
+                  <Route path="/login" element={<Login />} />
+                  <Route path="/signup" element={<Signup />} />
+                  
+                  {/* Legal Routes */}
+                  <Route path="/contact-us" element={<Contact />} />
+                  <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+                  <Route path="/refund-policy" element={<RefundPolicy />} />
+                  <Route path="/terms-conditions" element={<TermsConditions />} />
+                  <Route path="/shipping-policy" element={<ShippingPolicy />} />
 
-                {/* Dedicated Admin Login */}
-                <Route path="/admin/login" element={<AdminLogin />} />
+                  {/* Dedicated Admin Login */}
+                  <Route path="/admin/login" element={<AdminLogin />} />
 
-                <Route path="/checkout" element={
-                  <ProtectedRoute>
-                    <Checkout />
-                  </ProtectedRoute>
-                } />
+                  <Route path="/checkout" element={
+                    <ProtectedRoute>
+                      <Checkout />
+                    </ProtectedRoute>
+                  } />
 
-                <Route path="/orders" element={
-                  <ProtectedRoute>
-                    <OrderHistory />
-                  </ProtectedRoute>
-                } />
-                
-                <Route path="/admin" element={
-                  <ProtectedRoute adminOnly>
-                    <Admin />
-                  </ProtectedRoute>
-                } />
-              </Routes>
+                  <Route path="/orders" element={
+                    <ProtectedRoute>
+                      <OrderHistory />
+                    </ProtectedRoute>
+                  } />
+                  
+                  <Route path="/admin" element={
+                    <ProtectedRoute adminOnly>
+                      <Admin />
+                    </ProtectedRoute>
+                  } />
+                </Routes>
+              </Suspense>
             </main>
             
             {/* AI Stylist Widget - Available on all pages */}
