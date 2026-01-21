@@ -130,7 +130,7 @@ const Home = () => {
             >
               <img 
                 src={cat.image} 
-                className="w-full h-full object-cover transition duration-700 grayscale group-hover:grayscale-0 group-hover:scale-105" 
+                className="w-full h-full object-cover transition duration-700 grayscale group-hover:grayscale-0 group-hover:scale-110" 
                 alt={cat.name} 
               />
               <div className="absolute inset-0 bg-black/20 group-hover:bg-transparent transition-colors duration-500"></div>
@@ -244,11 +244,11 @@ const Home = () => {
                   <img 
                     src={product.images[0]} 
                     alt={product.name}
-                    className="w-full h-full object-cover transition duration-700 group-hover:scale-105"
+                    className="w-full h-full object-cover transition duration-700 ease-in-out group-hover:scale-110"
                   />
                   {/* Hover Overlay */}
-                  <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
-                      <div className="bg-white text-black px-6 py-3 rounded-full text-[10px] font-black uppercase tracking-widest transform translate-y-4 group-hover:translate-y-0 transition-transform duration-300">
+                  <div className="absolute inset-0 bg-black/10 backdrop-blur-[2px] opacity-0 group-hover:opacity-100 transition-opacity duration-500 flex items-center justify-center">
+                      <div className="bg-white text-black px-6 py-3 rounded-full text-[10px] font-black uppercase tracking-widest transform translate-y-4 group-hover:translate-y-0 transition-transform duration-500 delay-75 shadow-xl">
                           View Details
                       </div>
                   </div>

@@ -46,12 +46,13 @@ const ProductDetails = () => {
           {/* Image Section */}
           <div className="relative">
             <div className="sticky top-28 space-y-4">
-                <div className="aspect-[4/5] bg-gray-50 overflow-hidden group border border-gray-100">
+                <div className="aspect-[4/5] bg-gray-50 overflow-hidden group border border-gray-100 relative cursor-zoom-in">
                     <img 
                         src={product.images[0]} 
                         alt={product.name} 
-                        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                        className="w-full h-full object-cover transition-transform duration-700 ease-in-out group-hover:scale-110"
                     />
+                    <div className="absolute inset-0 bg-black/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"></div>
                 </div>
                 <div className="grid grid-cols-4 gap-2">
                    {[...Array(4)].map((_, i) => (
