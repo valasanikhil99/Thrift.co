@@ -125,7 +125,8 @@ const Home = () => {
             <Link 
               to={`/?category=${cat.slug}`} 
               key={cat.name} 
-              className="group relative aspect-[3/4] overflow-hidden bg-gray-100"
+              className="group relative aspect-[3/4] overflow-hidden bg-gray-100 opacity-0 animate-fade-up"
+              style={{ animationDelay: `${idx * 100}ms` }}
             >
               <img 
                 src={cat.image} 
@@ -232,8 +233,13 @@ const Home = () => {
            </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-16">
-            {products.map((product) => (
-              <Link to={`/product/${product._id}`} key={product._id} className="group block">
+            {products.map((product, idx) => (
+              <Link 
+                to={`/product/${product._id}`} 
+                key={product._id} 
+                className="group block opacity-0 animate-fade-up"
+                style={{ animationDelay: `${idx * 100}ms` }}
+              >
                 <div className="relative aspect-[3/4] overflow-hidden bg-gray-50 mb-6">
                   <img 
                     src={product.images[0]} 
