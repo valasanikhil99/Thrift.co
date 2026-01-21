@@ -30,7 +30,8 @@ import {
   Sparkles,
   Shield,
   User as UserIcon,
-  Image as ImageIcon
+  Image as ImageIcon,
+  Loader2
 } from 'lucide-react';
 
 type AdminTab = 'overview' | 'products' | 'orders' | 'categories' | 'users' | 'settings';
@@ -152,10 +153,11 @@ const Admin = () => {
     e.stopPropagation();
     setUpdatingId(id);
     try {
-      await updateOrderStatus(id, status);
-      const data = await fetchAllOrders();
-      setOrders(data);
+      const updatedOrder = await updateOrderStatus(id, status);
+      // Optimistic Update: Update specific order in local state instead of refetching all
+      setOrders(prev => prev.map(o => o._id === id ? updatedOrder : o));
     } catch (err) {
+      console.error(err);
       alert('Update failed');
     } finally {
       setUpdatingId(null);
@@ -168,10 +170,11 @@ const Admin = () => {
     setUpdatingId(id);
     try {
       const newStatus = currentStatus === 'PLACED' ? 'SHIPPED' : currentStatus;
-      await updateOrderStatus(id, newStatus, tId);
-      const data = await fetchAllOrders();
-      setOrders(data);
+      const updatedOrder = await updateOrderStatus(id, newStatus, tId);
+      // Optimistic Update
+      setOrders(prev => prev.map(o => o._id === id ? updatedOrder : o));
     } catch (err) {
+      console.error(err);
       alert('Update failed');
     } finally {
       setUpdatingId(null);
@@ -488,13 +491,13 @@ const Admin = () => {
                         disabled={updatingId === order._id}
                         value={order.orderStatus}
                         onChange={(e) => handleStatusUpdate(order._id, e.target.value, e)}
-                        className="text-xs font-bold border border-gray-200 rounded-lg p-2 bg-white outline-none focus:ring-2 focus:ring-primary focus:border-transparent shadow-sm cursor-pointer"
+                        className={`text-xs font-bold border border-gray-200 rounded-lg p-2 bg-white outline-none focus:ring-2 focus:ring-primary focus:border-transparent shadow-sm cursor-pointer transition-opacity ${updatingId === order._id ? 'opacity-50 cursor-not-allowed' : ''}`}
                       >
                         <option value="PLACED">Placed</option>
                         <option value="SHIPPED">Shipped</option>
                         <option value="DELIVERED">Delivered</option>
                       </select>
-                      {updatingId === order._id && <div className="animate-spin rounded-full h-4 w-4 border-2 border-gray-300 border-t-primary"></div>}
+                      {updatingId === order._id && <Loader2 className="w-4 h-4 animate-spin text-primary" />}
                     </div>
                   </td>
                   <td className="p-6 text-gray-300">
@@ -531,7 +534,8 @@ const Admin = () => {
                                   <input 
                                     type="text" 
                                     placeholder="Enter AWB Number" 
-                                    className="w-full pl-9 pr-3 py-2.5 text-xs border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-primary focus:border-transparent font-mono"
+                                    disabled={updatingId === order._id}
+                                    className={`w-full pl-9 pr-3 py-2.5 text-xs border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-primary focus:border-transparent font-mono transition-colors ${updatingId === order._id ? 'bg-gray-100 text-gray-400' : ''}`}
                                     value={trackingInputs[order._id] || ''}
                                     onChange={(e) => setTrackingInputs({ ...trackingInputs, [order._id]: e.target.value })}
                                   />
@@ -539,9 +543,9 @@ const Admin = () => {
                                 <button 
                                   disabled={updatingId === order._id}
                                   onClick={() => handleTrackingUpdate(order._id, order.orderStatus)}
-                                  className="bg-primary text-white px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-wider hover:bg-gray-800 transition shadow-lg shadow-primary/10 disabled:opacity-50"
+                                  className="bg-primary text-white px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-wider hover:bg-gray-800 transition shadow-lg shadow-primary/10 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 min-w-[70px] justify-center"
                                 >
-                                  {updatingId === order._id ? '...' : 'Save'}
+                                  {updatingId === order._id ? <Loader2 className="w-3 h-3 animate-spin" /> : 'Save'}
                                 </button>
                               </div>
                             </div>
