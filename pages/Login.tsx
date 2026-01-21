@@ -1,8 +1,9 @@
+
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { loginUser, loginWithGoogle } from '../services/api';
-import { AlertCircle, ShieldCheck, User as UserIcon, Lock } from 'lucide-react';
+import { AlertCircle, User as UserIcon, Lock, ArrowRight } from 'lucide-react';
 import { GOOGLE_CLIENT_ID, USE_MOCK_API } from '../utils/constants';
 
 const Login = () => {
@@ -13,12 +14,9 @@ const Login = () => {
   
   const { login } = useAuth();
   const navigate = useNavigate();
-
-  // Detect if we should use the Mock Google button
   const isMockGoogle = USE_MOCK_API || GOOGLE_CLIENT_ID === 'YOUR_GOOGLE_CLIENT_ID';
 
   useEffect(() => {
-    // Only initialize real Google Sign-In if we have a real Client ID and we are not in mock mode
     if (!isMockGoogle && (window as any).google) {
       try {
         (window as any).google.accounts.id.initialize({
@@ -72,7 +70,6 @@ const Login = () => {
       ? { e: 'admin@shop.com', p: 'admin' }
       : { e: 'user@shop.com', p: 'user' };
     
-    // Auto-fill states for visual effect
     setEmail(demoCreds.e);
     setPassword(demoCreds.p);
     
@@ -103,117 +100,96 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-[90vh] flex items-center justify-center px-4 bg-white relative overflow-hidden">
-      {/* Decorative Branding Elements */}
-      <div className="absolute top-1/4 -left-20 w-72 h-72 bg-accent/5 rounded-full blur-3xl"></div>
-      <div className="absolute bottom-1/4 -right-20 w-72 h-72 bg-primary/5 rounded-full blur-3xl"></div>
-
-      <div className="bg-white/80 backdrop-blur-xl p-8 md:p-12 rounded-[3.5rem] shadow-2xl shadow-black/[0.03] w-full max-w-md border border-gray-100 relative z-10">
-        <div className="text-center mb-10">
-          <h2 className="text-5xl font-black text-primary tracking-tighter mb-3 uppercase">THRIFT.CO<span className="text-accent">.</span></h2>
-          <div className="inline-block px-4 py-1 bg-gray-50 rounded-full border border-gray-100">
-            <p className="text-gray-400 text-[9px] font-black uppercase tracking-[0.3em]">Secure Archive Portal</p>
-          </div>
+    <div className="min-h-screen flex items-center justify-center bg-white px-4 relative">
+      <div className="w-full max-w-md space-y-12">
+        <div className="text-center">
+          <h2 className="text-4xl font-black text-black tracking-tighter mb-2 uppercase">Welcome Back</h2>
+          <p className="text-gray-400 font-serif italic">Enter the archive portal.</p>
         </div>
         
         {error && (
-          <div className="bg-red-50 border border-red-100 text-red-600 p-4 rounded-2xl mb-8 text-[11px] font-bold flex items-start gap-3 animate-in slide-in-from-top-2">
-            <AlertCircle className="w-4 h-4 flex-shrink-0" />
+          <div className="bg-red-50 border border-red-100 text-red-600 p-4 rounded-none text-xs font-bold flex items-center gap-3">
+            <AlertCircle className="w-4 h-4" />
             <span>{error}</span>
           </div>
         )}
 
-        <div className="space-y-4 mb-6">
+        <div className="space-y-4">
            {isMockGoogle ? (
              <button 
                onClick={handleMockGoogleLogin}
                disabled={isLoading}
-               className="w-full flex items-center justify-center gap-3 bg-white border border-gray-300 rounded-lg p-2.5 hover:bg-gray-50 transition-colors shadow-sm group"
+               className="w-full flex items-center justify-center gap-3 bg-white border border-black text-black py-4 hover:bg-gray-50 transition-colors uppercase text-[10px] font-bold tracking-widest"
              >
-               <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" className="w-5 h-5 opacity-80 group-hover:opacity-100 transition-opacity" alt="Google" />
-               <span className="text-sm font-medium text-gray-700">Continue with Google (Test Mode)</span>
+               Continue with Google (Test)
              </button>
            ) : (
-             <div id="google-btn" className="w-full flex justify-center"></div>
+             <div id="google-btn" className="w-full"></div>
            )}
         </div>
 
-        <div className="relative mb-6">
+        <div className="relative">
           <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-gray-100"></div></div>
-          <div className="relative flex justify-center text-[9px]"><span className="px-2 bg-white text-gray-300 uppercase tracking-widest font-black">Or continue with email</span></div>
+          <div className="relative flex justify-center text-[10px]"><span className="px-2 bg-white text-gray-300 uppercase tracking-widest font-bold">Or</span></div>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="group">
-            <label className="block text-[9px] font-black uppercase text-gray-400 tracking-widest mb-2 ml-1 transition-colors group-focus-within:text-accent">Collector Email</label>
-            <div className="relative">
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full p-4 rounded-2xl border border-gray-100 bg-gray-50/50 focus:bg-white focus:ring-4 focus:ring-accent/5 focus:border-accent outline-none transition-all placeholder:text-gray-300 text-sm font-medium"
-                placeholder="e.g. curator@thrift.co"
-                required
-              />
-            </div>
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <div className="space-y-2">
+            <label className="block text-[10px] font-black uppercase text-gray-400 tracking-widest">Email</label>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="w-full p-4 bg-gray-50 border-b-2 border-transparent focus:border-black outline-none transition-all placeholder:text-gray-300 text-sm font-medium"
+              placeholder="e.g. curator@thrift.co"
+              required
+            />
           </div>
-          <div className="group">
-            <label className="block text-[9px] font-black uppercase text-gray-400 tracking-widest mb-2 ml-1 transition-colors group-focus-within:text-accent">Access Key</label>
-            <div className="relative">
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full p-4 rounded-2xl border border-gray-100 bg-gray-50/50 focus:bg-white focus:ring-4 focus:ring-accent/5 focus:border-accent outline-none transition-all placeholder:text-gray-300 text-sm font-medium"
-                placeholder="••••••••"
-                required
-              />
-            </div>
+          <div className="space-y-2">
+            <label className="block text-[10px] font-black uppercase text-gray-400 tracking-widest">Password</label>
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="w-full p-4 bg-gray-50 border-b-2 border-transparent focus:border-black outline-none transition-all placeholder:text-gray-300 text-sm font-medium"
+              placeholder="••••••••"
+              required
+            />
           </div>
 
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full bg-primary text-white py-5 rounded-2xl font-black text-xs uppercase tracking-[0.3em] hover:bg-accent transition-all shadow-xl shadow-primary/10 active:scale-[0.98] disabled:opacity-50 mt-4 flex items-center justify-center gap-2"
+            className="w-full bg-black text-white py-5 font-black text-xs uppercase tracking-[0.25em] hover:bg-gray-800 transition-all active:scale-[0.99] disabled:opacity-50 flex items-center justify-center gap-3"
           >
-            {isLoading ? 'Decrypting Access...' : <><Lock className="w-4 h-4" /> Authenticate</>}
+            {isLoading ? 'Processing...' : <span className="flex items-center gap-2">Enter <ArrowRight className="w-4 h-4"/></span>}
           </button>
         </form>
 
-        <p className="mt-6 text-center text-xs font-medium text-gray-500">
-          New to the archive?{' '}
-          <Link to="/signup" className="text-primary font-bold hover:text-accent transition-colors">
-            Register for Access
+        <p className="text-center text-xs text-gray-500">
+          New here?{' '}
+          <Link to="/signup" className="text-black font-bold underline decoration-1 underline-offset-4 hover:text-gray-600 transition-colors">
+            Request Access
           </Link>
         </p>
 
-        <div className="relative my-8">
-          <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-gray-100"></div></div>
-          <div className="relative flex justify-center text-[9px]"><span className="px-4 bg-white text-gray-300 uppercase tracking-[0.4em] font-black">Demo Fast Entry</span></div>
-        </div>
-
         {/* Demo Fast-Access */}
-        <div className="grid grid-cols-2 gap-4">
-          <button 
-            onClick={() => handleDemoLogin('USER')}
-            disabled={isLoading}
-            className="flex flex-col items-center gap-2 p-4 bg-gray-50 rounded-3xl border border-gray-100 hover:border-accent/30 hover:bg-white transition-all group"
-          >
-            <div className="p-2 bg-white rounded-xl border border-gray-100 shadow-sm group-hover:bg-accent group-hover:text-white transition-colors">
-              <UserIcon className="w-5 h-5" />
+        <div className="pt-8 border-t border-gray-100">
+            <p className="text-center text-[9px] font-black uppercase text-gray-300 tracking-widest mb-4">Demo Accounts</p>
+            <div className="grid grid-cols-2 gap-4">
+            <button 
+                onClick={() => handleDemoLogin('USER')}
+                className="py-3 border border-gray-100 hover:border-black transition-colors text-[10px] font-bold uppercase tracking-widest text-gray-500 hover:text-black"
+            >
+                Collector Demo
+            </button>
+            <button 
+                onClick={() => handleDemoLogin('ADMIN')}
+                className="py-3 border border-gray-100 hover:border-black transition-colors text-[10px] font-bold uppercase tracking-widest text-gray-500 hover:text-black"
+            >
+                Admin Demo
+            </button>
             </div>
-            <span className="text-[9px] font-black uppercase tracking-widest text-gray-400 group-hover:text-primary">Collector</span>
-          </button>
-          <button 
-            onClick={() => handleDemoLogin('ADMIN')}
-            disabled={isLoading}
-            className="flex flex-col items-center gap-2 p-4 bg-gray-50 rounded-3xl border border-gray-100 hover:border-accent/30 hover:bg-white transition-all group"
-          >
-            <div className="p-2 bg-white rounded-xl border border-gray-100 shadow-sm group-hover:bg-accent group-hover:text-white transition-colors">
-              <ShieldCheck className="w-5 h-5" />
-            </div>
-            <span className="text-[9px] font-black uppercase tracking-widest text-gray-400 group-hover:text-primary">Curator</span>
-          </button>
         </div>
       </div>
     </div>
