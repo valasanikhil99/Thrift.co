@@ -1,3 +1,4 @@
+
 import express from 'express';
 import jwt from 'jsonwebtoken';
 import User from '../models/User';
@@ -23,8 +24,10 @@ router.post('/register', async (req: any, res: any) => {
       return res.status(400).json({ message: 'Please include all fields' });
     }
 
+    const normalizedEmail = email.toLowerCase().trim();
+
     // Check if user exists
-    const userExists = await User.findOne({ email });
+    const userExists = await User.findOne({ email: normalizedEmail });
 
     if (userExists) {
       return res.status(400).json({ message: 'User already exists' });
@@ -33,7 +36,7 @@ router.post('/register', async (req: any, res: any) => {
     // Create user (hashing happens in model pre-save hook)
     const user: any = await User.create({
       name,
-      email,
+      email: normalizedEmail,
       password,
     });
 
@@ -54,6 +57,47 @@ router.post('/register', async (req: any, res: any) => {
   }
 });
 
+// @desc    Register new ADMIN user (Protected)
+// @route   POST /api/users/register-admin
+// @access  Private/Admin
+router.post('/register-admin', protect, admin, async (req: any, res: any) => {
+  const { name, email, password } = req.body;
+
+  try {
+    if (!name || !email || !password) {
+      return res.status(400).json({ message: 'Please include all fields' });
+    }
+
+    const normalizedEmail = email.toLowerCase().trim();
+    const userExists = await User.findOne({ email: normalizedEmail });
+
+    if (userExists) {
+      return res.status(400).json({ message: 'User already exists' });
+    }
+
+    // Create user with explicit ADMIN role
+    const user: any = await User.create({
+      name,
+      email: normalizedEmail,
+      password,
+      role: 'ADMIN' 
+    });
+
+    if (user) {
+      res.status(201).json({
+        _id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+      });
+    } else {
+      res.status(400).json({ message: 'Invalid user data' });
+    }
+  } catch (error: any) {
+    res.status(500).json({ message: error.message || 'Server error' });
+  }
+});
+
 // @desc    Authenticate a user
 // @route   POST /api/users/login
 // @access  Public
@@ -61,7 +105,8 @@ router.post('/login', async (req: any, res: any) => {
   const { email, password } = req.body;
 
   try {
-    const user: any = await User.findOne({ email });
+    const normalizedEmail = email.toLowerCase().trim();
+    const user: any = await User.findOne({ email: normalizedEmail });
 
     // Check user and password match (using model method)
     if (user && (await user.matchPassword(password))) {
@@ -98,7 +143,8 @@ router.get('/', protect, admin, async (req: any, res: any) => {
 router.post('/admin/login', async (req: any, res: any) => {
   const { email, password } = req.body;
   try {
-    const user: any = await User.findOne({ email });
+    const normalizedEmail = email.toLowerCase().trim();
+    const user: any = await User.findOne({ email: normalizedEmail });
     if (user && (await user.matchPassword(password))) {
       if (user.role !== 'ADMIN') {
          return res.status(403).json({ message: 'Access Denied: Not an Admin' });

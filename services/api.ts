@@ -1,3 +1,4 @@
+
 import axios from 'axios';
 import { Product, User, Order, Category, CartItem } from '../types';
 import { USE_MOCK_API, API_BASE_URL } from '../utils/constants';
@@ -70,6 +71,12 @@ export const loginAdmin = async (email: string, password: string): Promise<User>
 export const registerUser = async (name: string, email: string, password: string): Promise<User> => {
   const { data } = await api.post('/users/register', { name, email, password });
   return data;
+};
+
+// Create new Admin (Protected)
+export const registerNewAdmin = async (name: string, email: string, password: string): Promise<User> => {
+    const { data } = await api.post('/users/register-admin', { name, email, password });
+    return data;
 };
 
 export const loginWithGoogle = async (token: string): Promise<User> => {

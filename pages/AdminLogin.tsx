@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -18,7 +19,10 @@ const AdminLogin = () => {
     setError('');
     setIsLoading(true);
     try {
-      const userData = await loginAdmin(email, password);
+      // Normalize email to prevent duplicate/case-sensitivity issues
+      const normalizedEmail = email.toLowerCase().trim();
+      
+      const userData = await loginAdmin(normalizedEmail, password);
       if (userData.role !== 'ADMIN') {
           throw new Error("Access Denied: Account exists but is not an Admin.");
       }

@@ -1,3 +1,4 @@
+
 import express, { Express, Request, Response } from 'express';
 import mongoose from 'mongoose';
 import cors from 'cors';
@@ -82,7 +83,7 @@ app.options('*', cors(corsOptions));
 
 // --- 3. Admin Seeding (Auto-Repair) ---
 const seedAdmin = async () => {
-  const adminEmail = process.env.ADMIN_EMAIL;
+  const adminEmail = process.env.ADMIN_EMAIL ? process.env.ADMIN_EMAIL.toLowerCase().trim() : null;
   const adminPassword = process.env.ADMIN_PASSWORD;
   const adminName = process.env.ADMIN_NAME || 'System Admin';
 

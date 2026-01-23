@@ -1,6 +1,6 @@
 
 import React, { useEffect, useState } from 'react';
-import { fetchAllOrders, updateOrderStatus, fetchProducts, adminSaveProduct, adminDeleteProduct, fetchCategories, fetchAllUsers } from '../services/api';
+import { fetchAllOrders, updateOrderStatus, fetchProducts, adminSaveProduct, adminDeleteProduct, fetchCategories, fetchAllUsers, registerNewAdmin } from '../services/api';
 import { Order, Product, Category, User } from '../types';
 import { generateProductDescription } from '../services/gemini';
 import { 
@@ -31,7 +31,8 @@ import {
   Shield,
   User as UserIcon,
   Image as ImageIcon,
-  Loader2
+  Loader2,
+  UserPlus
 } from 'lucide-react';
 
 type AdminTab = 'overview' | 'products' | 'orders' | 'categories' | 'users' | 'settings';
@@ -49,6 +50,11 @@ const Admin = () => {
   const [editingProduct, setEditingProduct] = useState<Partial<Product> | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isGeneratingAI, setIsGeneratingAI] = useState(false);
+
+  // Admin Creation Modal State
+  const [showAdminModal, setShowAdminModal] = useState(false);
+  const [newAdmin, setNewAdmin] = useState({ name: '', email: '', password: '' });
+  const [isAdminCreating, setIsAdminCreating] = useState(false);
 
   // Orders State
   const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
@@ -145,6 +151,30 @@ const Admin = () => {
       setProducts(prev => prev.filter(p => p._id !== id));
     } catch (err) {
       alert('Delete failed');
+    }
+  };
+
+  // --- Admin User Handler ---
+  const handleCreateAdmin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newAdmin.name || !newAdmin.email || !newAdmin.password) {
+      alert("Please fill all fields");
+      return;
+    }
+    
+    setIsAdminCreating(true);
+    try {
+      await registerNewAdmin(newAdmin.name, newAdmin.email, newAdmin.password);
+      alert(`Admin ${newAdmin.name} created successfully.`);
+      const updatedUsers = await fetchAllUsers();
+      setUsers(updatedUsers);
+      setShowAdminModal(false);
+      setNewAdmin({ name: '', email: '', password: '' });
+    } catch (err: any) {
+      console.error(err);
+      alert(err.response?.data?.message || 'Failed to create admin');
+    } finally {
+      setIsAdminCreating(false);
     }
   };
 
@@ -319,42 +349,57 @@ const Admin = () => {
   );
 
   const UsersTab = () => (
-    <div className="bg-white rounded-3xl border border-gray-200 overflow-hidden shadow-sm animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <table className="w-full text-left border-collapse">
-          <thead className="bg-gray-50/50 border-b border-gray-100">
-            <tr>
-              <th className="p-6 text-[10px] font-black uppercase text-gray-400 tracking-widest">User Profile</th>
-              <th className="p-6 text-[10px] font-black uppercase text-gray-400 tracking-widest">Contact</th>
-              <th className="p-6 text-[10px] font-black uppercase text-gray-400 tracking-widest">System Role</th>
-              <th className="p-6 text-[10px] font-black uppercase text-gray-400 tracking-widest text-right">User ID</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-50">
-            {users.map(user => (
-              <tr key={user._id} className="hover:bg-gray-50/50 transition duration-150">
-                <td className="p-6">
-                  <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-gray-100 to-gray-200 flex items-center justify-center border border-white shadow-sm">
-                        <span className="text-sm font-black text-gray-400">{user.name.charAt(0)}</span>
-                    </div>
-                    <span className="font-bold text-gray-900 text-sm">{user.name}</span>
-                  </div>
-                </td>
-                <td className="p-6 text-sm text-gray-600 font-medium font-mono">
-                  {user.email}
-                </td>
-                <td className="p-6">
-                   <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider border ${user.role === 'ADMIN' ? 'bg-purple-50 text-purple-700 border-purple-200' : 'bg-gray-50 text-gray-600 border-gray-200'}`}>
-                     {user.role}
-                   </span>
-                </td>
-                <td className="p-6 text-right text-[10px] font-mono text-gray-400">
-                  {user._id}
-                </td>
+    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <div className="flex justify-between items-center">
+        <div>
+           <h2 className="text-2xl font-black text-gray-900 tracking-tight">User Database</h2>
+           <p className="text-sm text-gray-500">Manage {users.length} registered users</p>
+        </div>
+        <button 
+          onClick={() => setShowAdminModal(true)}
+          className="bg-purple-600 text-white px-6 py-3 rounded-xl font-bold text-xs uppercase tracking-widest hover:bg-purple-700 transition-all shadow-xl shadow-purple-600/10 flex items-center gap-2 active:scale-95"
+        >
+          <UserPlus className="w-4 h-4" /> Add Admin
+        </button>
+      </div>
+
+      <div className="bg-white rounded-3xl border border-gray-200 overflow-hidden shadow-sm">
+        <table className="w-full text-left border-collapse">
+            <thead className="bg-gray-50/50 border-b border-gray-100">
+              <tr>
+                <th className="p-6 text-[10px] font-black uppercase text-gray-400 tracking-widest">User Profile</th>
+                <th className="p-6 text-[10px] font-black uppercase text-gray-400 tracking-widest">Contact</th>
+                <th className="p-6 text-[10px] font-black uppercase text-gray-400 tracking-widest">System Role</th>
+                <th className="p-6 text-[10px] font-black uppercase text-gray-400 tracking-widest text-right">User ID</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-gray-50">
+              {users.map(user => (
+                <tr key={user._id} className="hover:bg-gray-50/50 transition duration-150">
+                  <td className="p-6">
+                    <div className="flex items-center gap-4">
+                      <div className="w-10 h-10 rounded-full bg-gradient-to-br from-gray-100 to-gray-200 flex items-center justify-center border border-white shadow-sm">
+                          <span className="text-sm font-black text-gray-400">{user.name.charAt(0)}</span>
+                      </div>
+                      <span className="font-bold text-gray-900 text-sm">{user.name}</span>
+                    </div>
+                  </td>
+                  <td className="p-6 text-sm text-gray-600 font-medium font-mono">
+                    {user.email}
+                  </td>
+                  <td className="p-6">
+                     <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider border ${user.role === 'ADMIN' ? 'bg-purple-50 text-purple-700 border-purple-200' : 'bg-gray-50 text-gray-600 border-gray-200'}`}>
+                       {user.role}
+                     </span>
+                  </td>
+                  <td className="p-6 text-right text-[10px] font-mono text-gray-400">
+                    {user._id}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+      </div>
     </div>
   );
 
@@ -785,6 +830,72 @@ const Admin = () => {
                   className="flex-1 py-4 bg-primary text-white rounded-xl font-bold text-xs uppercase tracking-widest hover:bg-gray-800 transition shadow-xl shadow-primary/20 disabled:opacity-50"
                 >
                   {isSaving ? 'Syncing...' : 'Save Changes'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Admin Creation Modal */}
+      {showAdminModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/60 backdrop-blur-sm p-4">
+          <div className="bg-white rounded-3xl w-full max-w-md overflow-hidden shadow-2xl animate-in zoom-in-95 duration-200 border border-gray-100">
+             <div className="px-8 py-6 border-b border-gray-100 flex justify-between items-center bg-gray-50/30">
+              <div>
+                 <h2 className="text-lg font-black text-gray-900 uppercase tracking-tight">Add Administrator</h2>
+                 <p className="text-xs text-gray-500 font-medium">Create elevated access credentials</p>
+              </div>
+              <button onClick={() => setShowAdminModal(false)} className="p-2 hover:bg-gray-100 rounded-full transition"><X className="w-5 h-5 text-gray-500" /></button>
+            </div>
+            <form onSubmit={handleCreateAdmin} className="p-8 space-y-6">
+               <div>
+                  <label className="block text-[10px] font-black uppercase text-gray-400 mb-2 tracking-widest">Full Name</label>
+                  <input 
+                    required 
+                    className="w-full border border-gray-200 rounded-xl p-3.5 outline-none focus:ring-2 focus:ring-purple-600/10 focus:border-purple-600 transition-all text-sm font-medium placeholder:text-gray-300" 
+                    value={newAdmin.name}
+                    onChange={e => setNewAdmin({...newAdmin, name: e.target.value})}
+                    placeholder="e.g. John Doe"
+                  />
+               </div>
+               <div>
+                  <label className="block text-[10px] font-black uppercase text-gray-400 mb-2 tracking-widest">Email Address</label>
+                  <input 
+                    required 
+                    type="email"
+                    className="w-full border border-gray-200 rounded-xl p-3.5 outline-none focus:ring-2 focus:ring-purple-600/10 focus:border-purple-600 transition-all text-sm font-medium placeholder:text-gray-300" 
+                    value={newAdmin.email}
+                    onChange={e => setNewAdmin({...newAdmin, email: e.target.value})}
+                    placeholder="admin@thrift.co"
+                  />
+               </div>
+               <div>
+                  <label className="block text-[10px] font-black uppercase text-gray-400 mb-2 tracking-widest">Password</label>
+                  <input 
+                    required 
+                    type="password"
+                    className="w-full border border-gray-200 rounded-xl p-3.5 outline-none focus:ring-2 focus:ring-purple-600/10 focus:border-purple-600 transition-all text-sm font-medium placeholder:text-gray-300" 
+                    value={newAdmin.password}
+                    onChange={e => setNewAdmin({...newAdmin, password: e.target.value})}
+                    placeholder="••••••••"
+                  />
+               </div>
+               
+               <div className="flex gap-4 pt-4">
+                <button 
+                  type="button" 
+                  onClick={() => setShowAdminModal(false)}
+                  className="flex-1 py-4 border border-gray-200 rounded-xl font-bold text-xs uppercase tracking-widest text-gray-500 hover:bg-gray-50 hover:text-gray-900 transition"
+                >
+                  Cancel
+                </button>
+                <button 
+                  type="submit" 
+                  disabled={isAdminCreating}
+                  className="flex-1 py-4 bg-purple-600 text-white rounded-xl font-bold text-xs uppercase tracking-widest hover:bg-purple-700 transition shadow-xl shadow-purple-600/20 disabled:opacity-50"
+                >
+                  {isAdminCreating ? 'Creating...' : 'Grant Access'}
                 </button>
               </div>
             </form>
