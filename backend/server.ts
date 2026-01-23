@@ -10,6 +10,7 @@ import authRoutes from './routes/authRoutes';
 import productRoutes from './routes/productRoutes';
 import paymentRoutes from './routes/paymentRoutes';
 import orderRoutes from './routes/orderRoutes';
+import categoryRoutes from './routes/categoryRoutes';
 
 // Import Models
 import Order from './models/Order'; 
@@ -133,6 +134,7 @@ app.use('/api/users', authRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/payment', paymentRoutes);
 app.use('/api/orders', orderRoutes);
+app.use('/api/categories', categoryRoutes);
 
 // Legacy Admin Route (Consider moving to orderRoutes in future refactor)
 app.get('/api/admin/orders', protect, admin, async (req: any, res: any) => {

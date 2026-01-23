@@ -48,13 +48,27 @@ export const adminDeleteProduct = async (id: string): Promise<void> => {
     await api.delete(`/products/${id}`);
 };
 
+// --- CATEGORIES ---
+
 export const fetchCategories = async (): Promise<Category[]> => {
-  // Logic to extract categories from products or separate endpoint
-  const { data } = await api.get('/products'); 
-  const uniqueCats = Array.from(new Set(data.map((p: Product) => p.category)))
-    .map((c: any, i) => ({ _id: String(i), name: c, slug: c.toLowerCase(), itemCount: 0 }));
-  return uniqueCats; 
+  const { data } = await api.get('/categories');
+  return data;
 };
+
+export const adminSaveCategory = async (category: Partial<Category>): Promise<Category> => {
+  if (category._id) {
+    const { data } = await api.put(`/categories/${category._id}`, category);
+    return data;
+  } else {
+    const { data } = await api.post('/categories', category);
+    return data;
+  }
+};
+
+export const adminDeleteCategory = async (id: string): Promise<void> => {
+  await api.delete(`/categories/${id}`);
+};
+
 
 // --- AUTHENTICATION ---
 export const loginUser = async (email: string, password: string): Promise<User> => {

@@ -1,6 +1,6 @@
 
 import React, { useEffect, useState } from 'react';
-import { fetchAllOrders, updateOrderStatus, fetchProducts, adminSaveProduct, adminDeleteProduct, fetchCategories, fetchAllUsers, registerNewAdmin } from '../services/api';
+import { fetchAllOrders, updateOrderStatus, fetchProducts, adminSaveProduct, adminDeleteProduct, fetchCategories, adminSaveCategory, adminDeleteCategory, fetchAllUsers, registerNewAdmin } from '../services/api';
 import { Order, Product, Category, User } from '../types';
 import { generateProductDescription } from '../services/gemini';
 import { 
@@ -50,6 +50,11 @@ const Admin = () => {
   const [editingProduct, setEditingProduct] = useState<Partial<Product> | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isGeneratingAI, setIsGeneratingAI] = useState(false);
+
+  // Category Form Modal State
+  const [showCategoryModal, setShowCategoryModal] = useState(false);
+  const [editingCategory, setEditingCategory] = useState<Partial<Category> | null>(null);
+  const [isSavingCategory, setIsSavingCategory] = useState(false);
 
   // Admin Creation Modal State
   const [showAdminModal, setShowAdminModal] = useState(false);
@@ -119,7 +124,7 @@ const Admin = () => {
       name: '',
       price: 0,
       stock: 0,
-      category: categories[0]?.name || '',
+      category: categories[0]?.name || 'Jackets',
       description: '',
       sizes: ['M'],
       images: ['https://picsum.photos/400/500?random=' + Math.floor(Math.random() * 1000)],
@@ -135,7 +140,10 @@ const Admin = () => {
     try {
       await adminSaveProduct(editingProduct);
       const updatedProds = await fetchProducts();
+      // Also refetch categories to update item counts
+      const updatedCats = await fetchCategories();
       setProducts(updatedProds);
+      setCategories(updatedCats);
       setShowProductModal(false);
     } catch (err) {
       alert('Failed to save product');
@@ -149,10 +157,51 @@ const Admin = () => {
     try {
       await adminDeleteProduct(id);
       setProducts(prev => prev.filter(p => p._id !== id));
+      // Refresh categories to update counts
+      const updatedCats = await fetchCategories();
+      setCategories(updatedCats);
     } catch (err) {
       alert('Delete failed');
     }
   };
+
+  // --- Category Handlers ---
+  const handleOpenCategoryModal = (category?: Category) => {
+    setEditingCategory(category || {
+      name: '',
+      description: '',
+      bannerImage: 'https://images.unsplash.com/photo-1552346154-21d32810aba3?auto=format&fit=crop&w=1600&q=80',
+      isActive: true
+    });
+    setShowCategoryModal(true);
+  };
+
+  const handleSaveCategory = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingCategory) return;
+    setIsSavingCategory(true);
+    try {
+      await adminSaveCategory(editingCategory);
+      const updatedCats = await fetchCategories();
+      setCategories(updatedCats);
+      setShowCategoryModal(false);
+    } catch (err: any) {
+      alert(err.response?.data?.message || 'Failed to save category');
+    } finally {
+      setIsSavingCategory(false);
+    }
+  };
+
+  const handleDeleteCategory = async (id: string) => {
+    if (!window.confirm('Delete this category? Products in this category may be affected.')) return;
+    try {
+      await adminDeleteCategory(id);
+      setCategories(prev => prev.filter(c => c._id !== id));
+    } catch (err) {
+      alert('Delete failed');
+    }
+  };
+
 
   // --- Admin User Handler ---
   const handleCreateAdmin = async (e: React.FormEvent) => {
@@ -242,6 +291,7 @@ const Admin = () => {
               { id: 'overview', icon: LayoutDashboard, label: 'Dashboard' },
               { id: 'orders', icon: Clock, label: 'Live Orders' },
               { id: 'products', icon: ShoppingBag, label: 'Inventory' },
+              { id: 'categories', icon: Tag, label: 'Categories' },
               { id: 'users', icon: Users, label: 'Collectors' },
             ].map(item => (
               <button
@@ -264,7 +314,6 @@ const Admin = () => {
            <p className="px-4 text-[10px] font-black uppercase text-gray-500 tracking-widest mb-4">System</p>
            <nav className="space-y-1">
             {[
-              { id: 'categories', icon: Tag, label: 'Categories' },
               { id: 'settings', icon: Settings, label: 'Platform Settings' }
             ].map(item => (
               <button
@@ -399,6 +448,85 @@ const Admin = () => {
               ))}
             </tbody>
           </table>
+      </div>
+    </div>
+  );
+
+  const CategoriesTab = () => (
+    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <div className="flex justify-between items-center">
+        <div>
+           <h2 className="text-2xl font-black text-gray-900 tracking-tight">Category Manager</h2>
+           <p className="text-sm text-gray-500">Organize your archive collections</p>
+        </div>
+        <button 
+          onClick={() => handleOpenCategoryModal()}
+          className="bg-primary text-white px-6 py-3 rounded-xl font-bold text-xs uppercase tracking-widest hover:bg-accent hover:text-primary transition-all shadow-xl shadow-primary/10 flex items-center gap-2 active:scale-95"
+        >
+          <Plus className="w-4 h-4" /> New Category
+        </button>
+      </div>
+
+      <div className="bg-white rounded-3xl border border-gray-200 overflow-hidden shadow-sm">
+        <table className="w-full text-left">
+          <thead className="bg-gray-50/50 border-b border-gray-100">
+            <tr>
+              <th className="px-6 py-5 text-[10px] font-black uppercase text-gray-400 tracking-widest">Category Name</th>
+              <th className="px-6 py-5 text-[10px] font-black uppercase text-gray-400 tracking-widest">Banner</th>
+              <th className="px-6 py-5 text-[10px] font-black uppercase text-gray-400 tracking-widest">Products</th>
+              <th className="px-6 py-5 text-[10px] font-black uppercase text-gray-400 tracking-widest">Status</th>
+              <th className="px-6 py-5 text-right"></th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-gray-50">
+            {categories.map(cat => (
+              <tr key={cat._id} className="hover:bg-gray-50/50 transition group">
+                <td className="px-6 py-4">
+                  <div>
+                    <p className="font-bold text-gray-900 text-sm">{cat.name}</p>
+                    <p className="text-[10px] font-mono text-gray-400 mt-0.5 opacity-0 group-hover:opacity-100 transition-opacity">/{cat.slug}</p>
+                  </div>
+                </td>
+                <td className="px-6 py-4">
+                   <div className="w-24 h-12 bg-gray-100 rounded-lg overflow-hidden border border-gray-200">
+                      <img src={cat.bannerImage} className="w-full h-full object-cover" alt={cat.name} />
+                   </div>
+                </td>
+                <td className="px-6 py-4">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-bold text-gray-600 bg-gray-100 px-2 py-1 rounded">{cat.itemCount} items</span>
+                  </div>
+                </td>
+                <td className="px-6 py-4">
+                   <span className={`px-2 py-1 rounded text-[9px] font-black border uppercase ${cat.isActive ? 'bg-emerald-50 text-emerald-700 border-emerald-100' : 'bg-gray-50 text-gray-500 border-gray-200'}`}>
+                     {cat.isActive ? 'Active' : 'Hidden'}
+                   </span>
+                </td>
+                <td className="px-6 py-4 text-right">
+                  <div className="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
+                    <button 
+                      onClick={() => handleOpenCategoryModal(cat)}
+                      className="p-2 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition"
+                    >
+                      <Edit className="w-4 h-4" />
+                    </button>
+                    <button 
+                      onClick={() => handleDeleteCategory(cat._id)}
+                      className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+             {categories.length === 0 && (
+                <tr>
+                    <td colSpan={5} className="p-12 text-center text-gray-400 text-sm">No categories defined.</td>
+                </tr>
+            )}
+          </tbody>
+        </table>
       </div>
     </div>
   );
@@ -680,8 +808,9 @@ const Admin = () => {
           {activeTab === 'overview' && <OverviewTab />}
           {activeTab === 'products' && <ProductsTab />}
           {activeTab === 'orders' && <OrdersTab />}
+          {activeTab === 'categories' && <CategoriesTab />}
           {activeTab === 'users' && <UsersTab />}
-          {['categories', 'settings'].includes(activeTab) && (
+          {['settings'].includes(activeTab) && (
             <div className="p-20 text-center bg-white rounded-3xl border border-gray-200">
               <AlertCircle className="w-12 h-12 text-gray-200 mx-auto mb-4" />
               <h3 className="text-gray-900 font-bold mb-1">Module Coming Soon</h3>
@@ -766,10 +895,6 @@ const Admin = () => {
                     onChange={e => setEditingProduct({...editingProduct, category: e.target.value})}
                   >
                     {categories.map(c => <option key={c._id} value={c.name}>{c.name}</option>)}
-                    <option value="Jackets">Jackets</option>
-                    <option value="Tees">Tees</option>
-                    <option value="Bottoms">Bottoms</option>
-                    <option value="Accessories">Accessories</option>
                   </select>
                 </div>
                 <div>
@@ -830,6 +955,97 @@ const Admin = () => {
                   className="flex-1 py-4 bg-primary text-white rounded-xl font-bold text-xs uppercase tracking-widest hover:bg-gray-800 transition shadow-xl shadow-primary/20 disabled:opacity-50"
                 >
                   {isSaving ? 'Syncing...' : 'Save Changes'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Category Modal */}
+      {showCategoryModal && editingCategory && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/60 backdrop-blur-sm p-4">
+          <div className="bg-white rounded-3xl w-full max-w-md overflow-hidden shadow-2xl animate-in zoom-in-95 duration-200 border border-gray-100">
+            <div className="px-8 py-6 border-b border-gray-100 flex justify-between items-center bg-gray-50/30">
+              <div>
+                 <h2 className="text-lg font-black text-gray-900 uppercase tracking-tight">{editingCategory._id ? 'Edit Category' : 'New Collection'}</h2>
+                 <p className="text-xs text-gray-500 font-medium">Define collection parameters</p>
+              </div>
+              <button onClick={() => setShowCategoryModal(false)} className="p-2 hover:bg-gray-100 rounded-full transition"><X className="w-5 h-5 text-gray-500" /></button>
+            </div>
+            <form onSubmit={handleSaveCategory} className="p-8 space-y-6">
+               <div>
+                  <label className="block text-[10px] font-black uppercase text-gray-400 mb-2 tracking-widest">Category Name</label>
+                  <input 
+                    required 
+                    className="w-full border border-gray-200 rounded-xl p-3.5 outline-none focus:ring-2 focus:ring-primary/10 focus:border-primary transition-all text-sm font-medium placeholder:text-gray-300" 
+                    value={editingCategory.name}
+                    onChange={e => setEditingCategory({...editingCategory, name: e.target.value})}
+                    placeholder="e.g. Leather Jackets"
+                  />
+               </div>
+               
+               <div>
+                  <label className="block text-[10px] font-black uppercase text-gray-400 mb-2 flex items-center gap-2 tracking-widest">
+                    <ImageIcon className="w-3 h-3" /> Banner Image URL
+                  </label>
+                  <div className="flex gap-4 items-start">
+                    <input 
+                      required 
+                      className="flex-1 border border-gray-200 rounded-xl p-3.5 outline-none focus:ring-2 focus:ring-primary/10 focus:border-primary transition-all text-sm font-medium placeholder:text-gray-300" 
+                      value={editingCategory.bannerImage}
+                      onChange={e => setEditingCategory({...editingCategory, bannerImage: e.target.value})}
+                      placeholder="https://..."
+                    />
+                    <div className="w-16 h-12 rounded-lg bg-gray-50 border border-gray-200 overflow-hidden flex-shrink-0">
+                        {editingCategory.bannerImage ? (
+                            <img src={editingCategory.bannerImage} alt="Preview" className="w-full h-full object-cover" />
+                        ) : (
+                            <div className="w-full h-full flex items-center justify-center text-gray-300">
+                                <ImageIcon className="w-5 h-5" />
+                            </div>
+                        )}
+                    </div>
+                  </div>
+               </div>
+
+               <div>
+                  <label className="block text-[10px] font-black uppercase text-gray-400 mb-2 tracking-widest">Description (Optional)</label>
+                  <textarea 
+                    rows={3}
+                    className="w-full border border-gray-200 rounded-xl p-3.5 outline-none focus:ring-2 focus:ring-primary/10 focus:border-primary resize-none placeholder:text-gray-300 text-sm leading-relaxed" 
+                    value={editingCategory.description}
+                    onChange={e => setEditingCategory({...editingCategory, description: e.target.value})}
+                    placeholder="Collection details..."
+                  />
+               </div>
+
+               <div>
+                  <label className="block text-[10px] font-black uppercase text-gray-400 mb-2 tracking-widest">Visibility</label>
+                  <select 
+                    className="w-full border border-gray-200 rounded-xl p-3.5 outline-none focus:ring-2 focus:ring-primary/10 focus:border-primary bg-white text-sm font-medium"
+                    value={editingCategory.isActive ? 'true' : 'false'}
+                    onChange={e => setEditingCategory({...editingCategory, isActive: e.target.value === 'true'})}
+                  >
+                    <option value="true">Active</option>
+                    <option value="false">Hidden</option>
+                  </select>
+               </div>
+               
+               <div className="flex gap-4 pt-4 border-t border-gray-100">
+                <button 
+                  type="button" 
+                  onClick={() => setShowCategoryModal(false)}
+                  className="flex-1 py-4 border border-gray-200 rounded-xl font-bold text-xs uppercase tracking-widest text-gray-500 hover:bg-gray-50 hover:text-gray-900 transition"
+                >
+                  Cancel
+                </button>
+                <button 
+                  type="submit" 
+                  disabled={isSavingCategory}
+                  className="flex-1 py-4 bg-primary text-white rounded-xl font-bold text-xs uppercase tracking-widest hover:bg-gray-800 transition shadow-xl shadow-primary/20 disabled:opacity-50"
+                >
+                  {isSavingCategory ? 'Saving...' : 'Save Category'}
                 </button>
               </div>
             </form>

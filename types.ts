@@ -1,3 +1,4 @@
+
 export interface User {
   _id: string;
   name: string;
@@ -10,7 +11,10 @@ export interface Category {
   _id: string;
   name: string;
   slug: string;
+  description: string;
+  bannerImage: string;
   itemCount: number;
+  isActive: boolean;
 }
 
 export interface Product {
