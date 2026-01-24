@@ -10,6 +10,7 @@ const ProductDetails = () => {
   const { id } = useParams<{ id: string }>();
   const [product, setProduct] = useState<Product | null>(null);
   const [selectedSize, setSelectedSize] = useState<string>('');
+  const [activeImage, setActiveImage] = useState<string>('');
   const { addToCart } = useCart();
   const navigate = useNavigate();
 
@@ -18,6 +19,7 @@ const ProductDetails = () => {
       fetchProductById(id).then((data) => {
         if (data) {
           setProduct(data);
+          setActiveImage(data.images[0] || '');
           if (data.sizes.length > 0) setSelectedSize(data.sizes[0]);
         }
       });
@@ -48,19 +50,25 @@ const ProductDetails = () => {
             <div className="sticky top-28 space-y-4">
                 <div className="aspect-[4/5] bg-gray-50 overflow-hidden group border border-gray-100 relative cursor-zoom-in">
                     <img 
-                        src={product.images[0]} 
+                        src={activeImage} 
                         alt={product.name} 
                         className="w-full h-full object-cover transition-transform duration-700 ease-in-out group-hover:scale-110"
                     />
                     <div className="absolute inset-0 bg-black/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"></div>
                 </div>
-                <div className="grid grid-cols-4 gap-2">
-                   {[...Array(4)].map((_, i) => (
-                       <div key={i} className={`aspect-square bg-gray-50 border ${i === 0 ? 'border-black' : 'border-transparent'} hover:border-black transition cursor-pointer`}>
-                          <img src={product.images[0]} className="w-full h-full object-cover grayscale hover:grayscale-0 transition" alt="Thumbnail" />
-                       </div>
-                   ))}
-                </div>
+                {product.images.length > 1 && (
+                  <div className="grid grid-cols-4 gap-2">
+                    {product.images.map((img, i) => (
+                      <div 
+                        key={i} 
+                        onClick={() => setActiveImage(img)}
+                        className={`aspect-square bg-gray-50 border transition cursor-pointer overflow-hidden ${activeImage === img ? 'border-black' : 'border-transparent'}`}
+                      >
+                        <img src={img} className="w-full h-full object-cover grayscale hover:grayscale-0 transition" alt={`Thumbnail ${i + 1}`} />
+                      </div>
+                    ))}
+                  </div>
+                )}
             </div>
           </div>
 

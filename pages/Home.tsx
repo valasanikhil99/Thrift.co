@@ -1,14 +1,16 @@
 
 import React, { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { fetchProducts } from '../services/api';
-import { Product } from '../types';
-import { ArrowRight, Zap, Star, ShieldCheck, Truck, Award, X } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
+import { fetchProducts, fetchCategories } from '../services/api';
+import { Product, Category } from '../types';
+import { ArrowRight, ShieldCheck, Truck, Award, X } from 'lucide-react';
 
 const Home = () => {
   const [products, setProducts] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
-  const [searchParams] = useSearchParams();
+  const location = useLocation();
+  const searchParams = new URLSearchParams(location.search);
   
   const categoryFilter = searchParams.get('category');
 
@@ -16,21 +18,25 @@ const Home = () => {
     const loadData = async () => {
       try {
         setLoading(true);
-        let data = await fetchProducts();
+        const [prodData, catData] = await Promise.all([
+          fetchProducts(),
+          fetchCategories()
+        ]);
         
+        setCategories(catData.filter(c => c.isActive));
+
+        let filteredProducts = prodData;
         if (categoryFilter) {
           const slug = categoryFilter.toLowerCase();
-          data = data.filter(p => {
+          filteredProducts = prodData.filter(p => {
             const cat = p.category.toLowerCase();
-            const name = p.name.toLowerCase();
-            // Simple filter logic
-            return cat.includes(slug) || name.includes(slug) || slug.includes(cat);
+            return cat === slug || cat.includes(slug);
           });
         }
         
-        setProducts(data);
+        setProducts(filteredProducts);
       } catch (err) {
-        console.error(err);
+        console.error("Error loading home data:", err);
       } finally {
         setLoading(false);
       }
@@ -38,14 +44,28 @@ const Home = () => {
     loadData();
   }, [categoryFilter]);
 
-  const categories = [
-    { name: 'Trackpants', slug: 'trackpants', image: 'https://images.unsplash.com/photo-1552346154-21d32810aba3?auto=format&fit=crop&w=800&q=80' },
-    { name: 'Jackets', slug: 'jackets', image: 'https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=800&q=80' },
-    { name: 'Tees', slug: 'tees', image: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=800&q=80' },
-    { name: 'Shorts', slug: 'shorts', image: 'https://images.unsplash.com/photo-1591195853828-11db59a44f6b?auto=format&fit=crop&w=800&q=80' },
-    { name: 'Leather', slug: 'leather-jackets', image: 'https://images.unsplash.com/photo-1551028719-00167b16eac5?auto=format&fit=crop&w=800&q=80' },
-    { name: 'Sweaters', slug: 'sweaters', image: 'https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?auto=format&fit=crop&w=800&q=80' }
-  ];
+  // Scroll Reveal Animation Observer
+  useEffect(() => {
+    if (loading) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('animate-fade-up');
+            entry.target.classList.remove('opacity-0', 'translate-y-8');
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.1, rootMargin: '50px' }
+    );
+
+    const elements = document.querySelectorAll('.reveal-on-scroll');
+    elements.forEach((el) => observer.observe(el));
+
+    return () => observer.disconnect();
+  }, [loading, products, categories]);
 
   if (loading) return (
     <div className="flex flex-col items-center justify-center min-h-screen bg-black">
@@ -59,21 +79,12 @@ const Home = () => {
       {/* Hero Drop Section - Hidden when filtered */}
       {!categoryFilter && (
         <section className="relative h-screen w-full flex items-center justify-center overflow-hidden bg-black text-white">
-          {/* Background Image with Reveal Animation */}
           <div className="absolute inset-0 z-0">
-             {/* LCP OPTIMIZATION: Use srcset and fetchpriority */}
              <img 
               src="https://images.unsplash.com/photo-1469334031218-e382a71b716b?auto=format&fit=crop&w=2400&q=80"
-              srcSet="
-                https://images.unsplash.com/photo-1469334031218-e382a71b716b?auto=format&fit=crop&w=800&q=80 800w,
-                https://images.unsplash.com/photo-1469334031218-e382a71b716b?auto=format&fit=crop&w=1600&q=80 1600w,
-                https://images.unsplash.com/photo-1469334031218-e382a71b716b?auto=format&fit=crop&w=2400&q=80 2400w
-              "
-              sizes="100vw"
               className="w-full h-full object-cover opacity-40 grayscale animate-scale-reveal"
-              alt="Model wearing vintage streetwear collection in outdoor setting"
+              alt="Hero Archive"
               fetchPriority="high"
-              loading="eager"
              />
              <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-transparent"></div>
           </div>
@@ -98,7 +109,6 @@ const Home = () => {
               <button 
                 onClick={() => window.scrollTo({top: window.innerHeight, behavior: 'smooth'})} 
                 className="px-12 py-5 bg-white text-black rounded-full font-bold text-xs uppercase tracking-[0.25em] hover:bg-gray-200 transition-colors"
-                aria-label="Scroll to collection"
               >
                 Enter Collection
               </button>
@@ -108,7 +118,6 @@ const Home = () => {
             </div>
           </div>
 
-          {/* Marquee */}
           <div className="absolute bottom-0 left-0 w-full border-t border-white/10 py-4 overflow-hidden bg-black/80 backdrop-blur-sm z-20">
             <div className="animate-marquee whitespace-nowrap flex gap-16 items-center">
                 {[...Array(6)].map((_, i) => (
@@ -121,7 +130,7 @@ const Home = () => {
         </section>
       )}
 
-      {/* Categories Grid - Grayscale to Color */}
+      {/* Categories Grid - Dynamic from API */}
       <section className={`max-w-[1800px] mx-auto px-6 ${categoryFilter ? 'pt-32' : ''}`}>
         <div className="flex justify-between items-end mb-16 border-b border-gray-100 pb-8">
           <div>
@@ -136,14 +145,13 @@ const Home = () => {
         <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-2">
           {categories.map((cat, idx) => (
             <Link 
-              to={`/?category=${cat.slug}`} 
-              key={cat.name} 
-              className="group relative aspect-[3/4] overflow-hidden bg-gray-100 opacity-0 animate-fade-up"
-              style={{ animationDelay: `${idx * 100}ms` }}
-              aria-label={`Shop ${cat.name}`}
+              to={`/?category=${cat.name}`} 
+              key={cat._id} 
+              className="group relative aspect-[3/4] overflow-hidden bg-gray-100 opacity-0 translate-y-8 reveal-on-scroll"
+              style={{ animationDelay: `${(idx % 6) * 100}ms` }}
             >
               <img 
-                src={cat.image} 
+                src={cat.bannerImage} 
                 loading="lazy"
                 className="w-full h-full object-cover transition duration-700 grayscale group-hover:grayscale-0 group-hover:scale-110" 
                 alt={cat.name} 
@@ -156,10 +164,15 @@ const Home = () => {
               </div>
             </Link>
           ))}
+          {categories.length === 0 && (
+             <div className="col-span-full py-10 text-center text-gray-400 font-bold uppercase text-xs tracking-widest border border-dashed border-gray-200 rounded-2xl">
+                Initializing Collections...
+             </div>
+          )}
         </div>
       </section>
 
-      {/* Featured Highlight - Strict B&W */}
+      {/* Featured Highlight */}
       {!categoryFilter && (
         <section className="bg-black text-white py-32 overflow-hidden">
           <div className="max-w-[1600px] mx-auto px-6 grid grid-cols-1 lg:grid-cols-2 gap-20 items-center">
@@ -175,20 +188,8 @@ const Home = () => {
               </div>
               <div className="w-full h-px bg-white/20"></div>
               <p className="text-gray-400 text-lg leading-relaxed max-w-md font-serif italic">
-                "The intersection of utility and luxury. Sourced from the early 2000s archives, featuring heavy canvas workwear and distressed details."
+                "The intersection of utility and luxury. Sourced from the early 2000s archives, featuring heavy canvas workwear."
               </p>
-              
-              <div className="grid grid-cols-2 gap-12">
-                 <div>
-                    <span className="block text-4xl font-black">2003</span>
-                    <span className="text-[10px] uppercase tracking-widest text-gray-500">Era Origin</span>
-                 </div>
-                 <div>
-                    <span className="block text-4xl font-black">1/1</span>
-                    <span className="text-[10px] uppercase tracking-widest text-gray-500">Availability</span>
-                 </div>
-              </div>
-
               <button className="px-10 py-4 bg-white text-black rounded-full font-bold text-xs uppercase tracking-[0.25em] hover:bg-gray-300 transition-colors">
                 Explore The Edit
               </button>
@@ -200,12 +201,8 @@ const Home = () => {
                     src="https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=1200&q=80"
                     loading="lazy"
                     className="w-full h-full object-cover hover:scale-105 transition duration-1000"
-                    alt="Realtree Camouflage Highlight"
+                    alt="Featured Piece"
                  />
-               </div>
-               <div className="absolute -bottom-6 -left-6 w-48 h-48 bg-white text-black p-6 flex flex-col justify-between z-10 hidden lg:flex">
-                   <span className="text-4xl font-black">01</span>
-                   <span className="text-[10px] font-bold uppercase tracking-widest text-right">Lookbook<br/>Vol. 4</span>
                </div>
             </div>
           </div>
@@ -217,34 +214,24 @@ const Home = () => {
         <div className="flex flex-col md:flex-row items-center justify-between gap-12 mb-16">
            <div>
              <h3 className="text-4xl md:text-5xl font-black tracking-tighter uppercase mb-2">
-               {categoryFilter ? 'Filtered Selection' : 'Latest Arrivals'}
+               {categoryFilter ? `Collection: ${categoryFilter}` : 'Latest Arrivals'}
              </h3>
              <p className="font-serif italic text-gray-500 text-lg">Fresh from the archive.</p>
            </div>
-           
-           {!categoryFilter && (
-             <div className="flex gap-2">
-               {['All', 'Clothing', 'Accessories', 'Curated'].map((filter, i) => (
-                 <button key={filter} className={`px-6 py-2 border rounded-full text-[10px] font-bold uppercase tracking-widest transition-all ${i === 0 ? 'bg-black text-white border-black' : 'bg-white text-gray-500 border-gray-200 hover:border-black hover:text-black'}`}>
-                   {filter}
-                 </button>
-               ))}
-             </div>
-           )}
         </div>
 
         {categoryFilter && (
           <div className="flex items-center gap-4 mb-12">
             <div className="px-6 py-3 bg-black text-white rounded-full flex items-center gap-3">
-                <span className="text-[10px] font-bold uppercase tracking-widest">Filter: {categoryFilter}</span>
-                <Link to="/" className="hover:text-gray-300" aria-label="Clear filter"><X className="w-4 h-4" /></Link>
+                <span className="text-[10px] font-bold uppercase tracking-widest">Active Filter: {categoryFilter}</span>
+                <Link to="/" className="hover:text-gray-300"><X className="w-4 h-4" /></Link>
             </div>
           </div>
         )}
         
         {products.length === 0 ? (
            <div className="py-32 text-center border-y border-gray-100">
-             <p className="text-gray-400 font-bold uppercase tracking-widest">No pieces found in this category.</p>
+             <p className="text-gray-400 font-bold uppercase tracking-widest">No pieces found in this selection.</p>
              <Link to="/" className="text-black underline mt-4 block font-bold text-sm">Clear Filters</Link>
            </div>
         ) : (
@@ -253,9 +240,8 @@ const Home = () => {
               <Link 
                 to={`/product/${product._id}`} 
                 key={product._id} 
-                className="group block opacity-0 animate-fade-up"
-                style={{ animationDelay: `${idx * 100}ms` }}
-                aria-label={`View ${product.name}`}
+                className="group block opacity-0 translate-y-8 reveal-on-scroll"
+                style={{ animationDelay: `${(idx % 4) * 100}ms` }}
               >
                 <div className="relative aspect-[3/4] overflow-hidden bg-gray-50 mb-6">
                   <img 
@@ -264,17 +250,11 @@ const Home = () => {
                     alt={product.name}
                     className="w-full h-full object-cover transition duration-700 ease-in-out group-hover:scale-110"
                   />
-                  {/* Hover Overlay */}
                   <div className="absolute inset-0 bg-black/10 backdrop-blur-[2px] opacity-0 group-hover:opacity-100 transition-opacity duration-500 flex items-center justify-center">
                       <div className="bg-white text-black px-6 py-3 rounded-full text-[10px] font-black uppercase tracking-widest transform translate-y-4 group-hover:translate-y-0 transition-transform duration-500 delay-75 shadow-xl">
                           View Details
                       </div>
                   </div>
-                  {product.isNewArrival && (
-                    <div className="absolute top-4 left-4 bg-black text-white px-3 py-1 text-[9px] font-bold uppercase tracking-widest">
-                      New
-                    </div>
-                  )}
                 </div>
                 
                 <div className="space-y-1">
@@ -290,7 +270,7 @@ const Home = () => {
         )}
       </section>
 
-      {/* Trust Badges - B&W */}
+      {/* Trust Badges */}
       <section className="border-t border-gray-100 bg-gray-50">
         <div className="max-w-[1600px] mx-auto px-6 py-24 grid grid-cols-1 md:grid-cols-3 gap-12">
            {[
