@@ -29,7 +29,8 @@ import {
   Shield,
   Image as ImageIcon,
   Loader2,
-  UserPlus
+  UserPlus,
+  Layers
 } from 'lucide-react';
 
 type AdminTab = 'overview' | 'products' | 'orders' | 'categories' | 'users' | 'settings';
@@ -52,11 +53,6 @@ const Admin = () => {
   const [showCategoryModal, setShowCategoryModal] = useState(false);
   const [editingCategory, setEditingCategory] = useState<Partial<Category> | null>(null);
   const [isSavingCategory, setIsSavingCategory] = useState(false);
-
-  // Admin Creation Modal State
-  const [showAdminModal, setShowAdminModal] = useState(false);
-  const [newAdmin, setNewAdmin] = useState({ name: '', email: '', password: '' });
-  const [isAdminCreating, setIsAdminCreating] = useState(false);
 
   // Orders State
   const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
@@ -91,6 +87,26 @@ const Admin = () => {
     }
   };
 
+  // --- Product Image Handlers ---
+  const handleAddImageField = () => {
+    if (!editingProduct) return;
+    const currentImages = editingProduct.images || [];
+    setEditingProduct({ ...editingProduct, images: [...currentImages, ''] });
+  };
+
+  const handleUpdateImageField = (index: number, value: string) => {
+    if (!editingProduct || !editingProduct.images) return;
+    const newImages = [...editingProduct.images];
+    newImages[index] = value;
+    setEditingProduct({ ...editingProduct, images: newImages });
+  };
+
+  const handleRemoveImageField = (index: number) => {
+    if (!editingProduct || !editingProduct.images) return;
+    const newImages = editingProduct.images.filter((_, i) => i !== index);
+    setEditingProduct({ ...editingProduct, images: newImages });
+  };
+
   const handleAIGenerateDescription = async () => {
     if (!editingProduct?.name || !editingProduct?.category) {
       alert("Please enter a Name and Category first.");
@@ -120,7 +136,7 @@ const Admin = () => {
       stock: 0,
       category: categories[0]?.name || 'Uncategorized',
       description: '',
-      sizes: ['M'],
+      sizes: ['M', 'L', 'XL'],
       images: [''],
       status: 'ACTIVE'
     });
@@ -132,11 +148,18 @@ const Admin = () => {
     if (!editingProduct) return;
     setIsSaving(true);
     try {
-      const cleanedProduct = {
+      // Filter out empty strings from images
+      const cleanedImages = (editingProduct.images || []).filter(url => url.trim() !== '');
+      if (cleanedImages.length === 0) {
+        alert("Please provide at least one image URL.");
+        setIsSaving(false);
+        return;
+      }
+
+      await adminSaveProduct({
         ...editingProduct,
-        images: (editingProduct.images || []).filter(url => url.trim() !== '')
-      };
-      await adminSaveProduct(cleanedProduct);
+        images: cleanedImages
+      });
       loadInitialData();
       setShowProductModal(false);
     } catch (err) {
@@ -147,7 +170,7 @@ const Admin = () => {
   };
 
   const handleDeleteProduct = async (id: string) => {
-    if (!window.confirm('Delete this product?')) return;
+    if (!window.confirm('Delete this archival piece? This action is irreversible.')) return;
     try {
       await adminDeleteProduct(id);
       setProducts(prev => prev.filter(p => p._id !== id));
@@ -182,7 +205,7 @@ const Admin = () => {
   };
 
   const handleDeleteCategory = async (id: string) => {
-    if (!window.confirm('Delete this category?')) return;
+    if (!window.confirm('Delete this collection? Products will remain but will be uncategorized.')) return;
     try {
       await adminDeleteCategory(id);
       setCategories(prev => prev.filter(c => c._id !== id));
@@ -191,41 +214,11 @@ const Admin = () => {
     }
   };
 
-  const handleCreateAdmin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsAdminCreating(true);
-    try {
-      await registerNewAdmin(newAdmin.name, newAdmin.email, newAdmin.password);
-      loadInitialData();
-      setShowAdminModal(false);
-      setNewAdmin({ name: '', email: '', password: '' });
-    } catch (err: any) {
-      alert(err.response?.data?.message || 'Failed to create admin');
-    } finally {
-      setIsAdminCreating(false);
-    }
-  };
-
   const handleStatusUpdate = async (id: string, status: string, e: React.ChangeEvent<HTMLSelectElement>) => {
     e.stopPropagation();
     setUpdatingId(id);
     try {
       const updatedOrder = await updateOrderStatus(id, status);
-      setOrders(prev => prev.map(o => o._id === id ? updatedOrder : o));
-    } catch (err) {
-      alert('Update failed');
-    } finally {
-      setUpdatingId(null);
-    }
-  };
-
-  const handleTrackingUpdate = async (id: string, currentStatus: string) => {
-    const tId = trackingInputs[id];
-    if (!tId) return alert('Enter Tracking ID');
-    setUpdatingId(id);
-    try {
-      const newStatus = currentStatus === 'PLACED' ? 'SHIPPED' : currentStatus;
-      const updatedOrder = await updateOrderStatus(id, newStatus, tId);
       setOrders(prev => prev.map(o => o._id === id ? updatedOrder : o));
     } catch (err) {
       alert('Update failed');
@@ -244,118 +237,143 @@ const Admin = () => {
   };
 
   const Sidebar = () => (
-    <aside className="w-72 bg-gray-900 min-h-screen flex flex-col fixed left-0 top-0 border-r border-gray-800 z-40">
+    <aside className="w-72 bg-black min-h-screen flex flex-col fixed left-0 top-0 border-r border-white/10 z-40">
       <div className="p-8 pb-4">
-        <h2 className="text-2xl font-black text-white flex items-center gap-3 tracking-tighter">
-          <div className="w-8 h-8 rounded-lg bg-accent flex items-center justify-center">
-            <Package className="text-gray-900 w-5 h-5" />
-          </div>
-          LuxePanel
+        <h2 className="text-2xl font-black text-white flex items-center gap-3 tracking-tighter uppercase">
+          Thrift<span className="font-serif italic font-normal text-white/60">.co</span>
         </h2>
-        <p className="text-gray-500 text-xs font-bold uppercase tracking-widest mt-2 pl-1">Admin Console</p>
+        <p className="text-gray-500 text-[9px] font-black uppercase tracking-[0.4em] mt-2 pl-1">Command Portal</p>
       </div>
       
-      <div className="flex-1 px-4 py-6 space-y-8 overflow-y-auto">
-        <div>
-           <p className="px-4 text-[10px] font-black uppercase text-gray-500 tracking-widest mb-4">Main Menu</p>
-           <nav className="space-y-1">
-            {[
-              { id: 'overview', icon: LayoutDashboard, label: 'Dashboard' },
-              { id: 'orders', icon: Clock, label: 'Live Orders' },
-              { id: 'products', icon: ShoppingBag, label: 'Inventory' },
-              { id: 'categories', icon: Tag, label: 'Categories' },
-              { id: 'users', icon: Users, label: 'Collectors' },
-            ].map(item => (
-              <button
-                key={item.id}
-                onClick={() => setActiveTab(item.id as AdminTab)}
-                className={`w-full flex items-center gap-4 px-4 py-3.5 rounded-xl text-sm font-bold transition-all duration-200 group ${
-                  activeTab === item.id 
-                    ? 'bg-accent text-gray-900 shadow-lg shadow-accent/20' 
-                    : 'text-gray-400 hover:bg-gray-800 hover:text-white'
-                }`}
-              >
-                <item.icon className={`w-5 h-5 ${activeTab === item.id ? 'text-gray-900' : 'text-gray-500 group-hover:text-white'}`} /> 
-                {item.label}
-              </button>
-            ))}
-           </nav>
-        </div>
+      <div className="flex-1 px-4 py-8 space-y-1">
+        {[
+          { id: 'overview', icon: LayoutDashboard, label: 'Dashboard' },
+          { id: 'orders', icon: Clock, label: 'Live Orders' },
+          { id: 'products', icon: ShoppingBag, label: 'Inventory' },
+          { id: 'categories', icon: Layers, label: 'Collections' },
+          { id: 'users', icon: Users, label: 'Collectors' },
+        ].map(item => (
+          <button
+            key={item.id}
+            onClick={() => setActiveTab(item.id as AdminTab)}
+            className={`w-full flex items-center gap-4 px-4 py-4 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all duration-300 ${
+              activeTab === item.id 
+                ? 'bg-white text-black shadow-2xl' 
+                : 'text-gray-500 hover:text-white hover:bg-white/5'
+            }`}
+          >
+            <item.icon className="w-4 h-4" /> 
+            {item.label}
+          </button>
+        ))}
       </div>
 
-      <div className="p-6 border-t border-gray-800">
-         <div className="flex items-center gap-3">
-             <div className="w-10 h-10 rounded-full bg-gray-800 border border-gray-700 flex items-center justify-center">
-                 <Shield className="w-5 h-5 text-gray-400" />
+      <div className="p-6 border-t border-white/10">
+         <div className="flex items-center gap-3 px-4">
+             <div className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center border border-white/5">
+                 <Shield className="w-3 h-3 text-white/40" />
              </div>
              <div>
-                 <p className="text-white text-xs font-bold">Admin User</p>
-                 <p className="text-[10px] text-gray-500">Super Admin Access</p>
+                 <p className="text-white text-[10px] font-black uppercase tracking-widest">Admin</p>
+                 <p className="text-[9px] text-gray-500 font-bold">Secure Session</p>
              </div>
          </div>
       </div>
     </aside>
   );
 
-  const Header = () => (
-    <header className="h-20 bg-white/80 backdrop-blur-md border-b border-gray-200 flex items-center justify-between px-8 sticky top-0 z-30 ml-72">
-      <div>
-        <h1 className="text-xl font-black capitalize text-gray-900 tracking-tight">{activeTab}</h1>
-        <p className="text-xs text-gray-500 font-medium mt-0.5">Overview and management</p>
-      </div>
-    </header>
+  if (loading) return (
+    <div className="flex flex-col items-center justify-center min-h-screen bg-white">
+      <div className="w-px h-16 bg-black animate-pulse"></div>
+      <p className="text-[10px] font-black uppercase tracking-[0.5em] mt-8">Initializing Archive</p>
+    </div>
   );
 
-  if (loading) return <div className="p-20 text-center">Loading Archive...</div>;
-
   return (
-    <div className="flex bg-gray-50 min-h-screen pl-72 font-sans">
+    <div className="flex bg-white min-h-screen pl-72 font-sans selection:bg-black selection:text-white">
       <Sidebar />
       <div className="flex-1 flex flex-col">
-        <Header />
-        <main className="p-8 max-w-[1600px] mx-auto w-full">
+        <header className="h-20 bg-white/80 backdrop-blur-xl border-b border-gray-100 flex items-center justify-between px-10 sticky top-0 z-30">
+          <div>
+            <h1 className="text-xl font-black uppercase tracking-tighter text-black">{activeTab}</h1>
+            <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest">Archive Management</p>
+          </div>
+          <div className="flex items-center gap-4">
+             <div className="relative group">
+                <Search className="w-3 h-3 absolute left-4 top-1/2 -translate-y-1/2 text-gray-300" />
+                <input placeholder="Search Database..." className="pl-10 pr-6 py-2.5 bg-gray-50 border border-transparent rounded-full text-[10px] font-bold uppercase tracking-widest focus:bg-white focus:border-gray-200 outline-none w-64 transition-all" />
+             </div>
+          </div>
+        </header>
+
+        <main className="p-10 max-w-[1800px] mx-auto w-full">
           {activeTab === 'overview' && (
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-              <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
-                <p className="text-xs font-bold text-gray-400 uppercase mb-2">Total Orders</p>
-                <p className="text-3xl font-black">{orders.length}</p>
-              </div>
-              <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
-                <p className="text-xs font-bold text-gray-400 uppercase mb-2">Inventory Items</p>
-                <p className="text-3xl font-black">{products.length}</p>
-              </div>
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+              {[
+                { label: 'Pending Orders', val: orders.filter(o => o.orderStatus === 'PLACED').length, icon: Clock },
+                { label: 'Archive Items', val: products.length, icon: ShoppingBag },
+                { label: 'Collections', val: categories.length, icon: Layers },
+                { label: 'Total Collectors', val: users.length, icon: Users }
+              ].map((stat, i) => (
+                <div key={i} className="bg-white p-8 rounded-[2rem] border border-gray-100 shadow-sm hover:shadow-xl transition-all duration-500 group">
+                   <div className="w-12 h-12 rounded-2xl bg-gray-50 flex items-center justify-center mb-6 group-hover:bg-black group-hover:text-white transition-colors">
+                      <stat.icon className="w-5 h-5" />
+                   </div>
+                   <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">{stat.label}</p>
+                   <p className="text-4xl font-black text-black tracking-tighter">{stat.val}</p>
+                </div>
+              ))}
             </div>
           )}
           
           {activeTab === 'products' && (
-            <div className="space-y-6">
-               <div className="flex justify-between items-center">
-                  <h2 className="text-2xl font-black">Archive Catalog</h2>
-                  <button onClick={() => handleOpenProductModal()} className="bg-black text-white px-6 py-3 rounded-xl font-bold flex items-center gap-2"><Plus className="w-4 h-4" /> Add Item</button>
+            <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+               <div className="flex justify-between items-end">
+                  <div>
+                    <h2 className="text-3xl font-black tracking-tighter uppercase">Inventory Archive</h2>
+                    <p className="text-gray-400 text-[10px] font-bold uppercase tracking-widest">Manage your 1-of-1 pieces</p>
+                  </div>
+                  <button onClick={() => handleOpenProductModal()} className="bg-black text-white px-8 py-4 rounded-full font-black text-[10px] uppercase tracking-widest flex items-center gap-3 hover:scale-105 transition-all shadow-2xl active:scale-95">
+                    <Plus className="w-4 h-4" /> Add New Piece
+                  </button>
                </div>
-               <div className="bg-white rounded-3xl border border-gray-100 overflow-hidden shadow-sm">
+
+               <div className="bg-white rounded-[2.5rem] border border-gray-100 overflow-hidden shadow-sm">
                   <table className="w-full text-left">
-                    <thead className="bg-gray-50 border-b border-gray-100">
+                    <thead className="bg-gray-50/50 border-b border-gray-100">
                       <tr>
-                        <th className="p-6 text-[10px] font-black uppercase text-gray-400">Item</th>
-                        <th className="p-6 text-[10px] font-black uppercase text-gray-400">Price</th>
-                        <th className="p-6 text-[10px] font-black uppercase text-gray-400">Stock</th>
+                        <th className="p-6 text-[10px] font-black uppercase text-gray-400 tracking-[0.2em]">Archival Item</th>
+                        <th className="p-6 text-[10px] font-black uppercase text-gray-400 tracking-[0.2em]">Collection</th>
+                        <th className="p-6 text-[10px] font-black uppercase text-gray-400 tracking-[0.2em]">Pricing</th>
+                        <th className="p-6 text-[10px] font-black uppercase text-gray-400 tracking-[0.2em]">Status</th>
                         <th className="p-6"></th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-50">
                       {products.map(p => (
-                        <tr key={p._id}>
-                          <td className="p-6 flex items-center gap-4">
-                            <img src={p.images[0]} className="w-12 h-16 object-cover rounded" />
-                            <span className="font-bold">{p.name}</span>
+                        <tr key={p._id} className="hover:bg-gray-50/30 transition-colors group">
+                          <td className="p-6">
+                            <div className="flex items-center gap-5">
+                              <div className="w-14 h-18 bg-gray-100 rounded-xl overflow-hidden border border-gray-100 flex-shrink-0">
+                                <img src={p.images[0]} className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-500" alt={p.name} />
+                              </div>
+                              <div>
+                                <p className="font-black text-black text-sm uppercase tracking-tight">{p.name}</p>
+                                <p className="text-[10px] font-mono text-gray-400 mt-1 uppercase">ID: {p._id.slice(-6)}</p>
+                              </div>
+                            </div>
                           </td>
-                          <td className="p-6">₹{p.price.toLocaleString()}</td>
-                          <td className="p-6">{p.stock}</td>
+                          <td className="p-6">
+                             <span className="text-[10px] font-black uppercase tracking-widest bg-gray-100 px-3 py-1 rounded-full text-gray-500">{p.category}</span>
+                          </td>
+                          <td className="p-6 font-serif italic text-lg text-black">₹{p.price.toLocaleString()}</td>
+                          <td className="p-6">
+                             <span className={`px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest border ${p.status === 'ACTIVE' ? 'bg-emerald-50 text-emerald-700 border-emerald-100' : 'bg-gray-50 text-gray-400 border-gray-200'}`}>{p.status}</span>
+                          </td>
                           <td className="p-6 text-right">
-                             <div className="flex justify-end gap-2">
-                               <button onClick={() => handleOpenProductModal(p)} className="p-2 text-blue-600"><Edit className="w-4 h-4" /></button>
-                               <button onClick={() => handleDeleteProduct(p._id)} className="p-2 text-red-600"><Trash2 className="w-4 h-4" /></button>
+                             <div className="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-all">
+                               <button onClick={() => handleOpenProductModal(p)} className="p-3 bg-white border border-gray-100 rounded-xl text-blue-600 hover:bg-blue-600 hover:text-white transition-all shadow-sm"><Edit className="w-4 h-4" /></button>
+                               <button onClick={() => handleDeleteProduct(p._id)} className="p-3 bg-white border border-gray-100 rounded-xl text-red-600 hover:bg-red-600 hover:text-white transition-all shadow-sm"><Trash2 className="w-4 h-4" /></button>
                              </div>
                           </td>
                         </tr>
@@ -367,70 +385,81 @@ const Admin = () => {
           )}
 
           {activeTab === 'categories' && (
-            <div className="space-y-6">
-               <div className="flex justify-between items-center">
-                  <h2 className="text-2xl font-black">Category Manager</h2>
-                  <button onClick={() => handleOpenCategoryModal()} className="bg-black text-white px-6 py-3 rounded-xl font-bold flex items-center gap-2"><Plus className="w-4 h-4" /> New Category</button>
+            <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+               <div className="flex justify-between items-end">
+                  <div>
+                    <h2 className="text-3xl font-black tracking-tighter uppercase">Curated Series</h2>
+                    <p className="text-gray-400 text-[10px] font-bold uppercase tracking-widest">Archive collections & drops</p>
+                  </div>
+                  <button onClick={() => handleOpenCategoryModal()} className="bg-black text-white px-8 py-4 rounded-full font-black text-[10px] uppercase tracking-widest flex items-center gap-3 hover:scale-105 transition-all shadow-2xl active:scale-95">
+                    <Plus className="w-4 h-4" /> New Collection
+                  </button>
                </div>
-               <div className="bg-white rounded-3xl border border-gray-100 overflow-hidden shadow-sm">
-                  <table className="w-full text-left">
-                    <thead className="bg-gray-50 border-b border-gray-100">
-                      <tr>
-                        <th className="p-6 text-[10px] font-black uppercase text-gray-400">Category</th>
-                        <th className="p-6 text-[10px] font-black uppercase text-gray-400">Banner</th>
-                        <th className="p-6"></th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-50">
-                      {categories.map(c => (
-                        <tr key={c._id}>
-                          <td className="p-6 font-bold">{c.name}</td>
-                          <td className="p-6">
-                            <img src={c.bannerImage} className="h-10 w-20 object-cover rounded border" />
-                          </td>
-                          <td className="p-6 text-right">
-                             <div className="flex justify-end gap-2">
-                               <button onClick={() => handleOpenCategoryModal(c)} className="p-2 text-blue-600"><Edit className="w-4 h-4" /></button>
-                               <button onClick={() => handleDeleteCategory(c._id)} className="p-2 text-red-600"><Trash2 className="w-4 h-4" /></button>
+
+               <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                  {categories.map(c => (
+                    <div key={c._id} className="bg-white rounded-[2.5rem] border border-gray-100 p-8 flex flex-col md:flex-row gap-8 hover:shadow-2xl transition-all duration-700 group">
+                       <div className="w-full md:w-48 aspect-square bg-gray-100 rounded-3xl overflow-hidden border border-gray-100 flex-shrink-0">
+                          <img src={c.bannerImage} className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700" alt={c.name} />
+                       </div>
+                       <div className="flex-1 flex flex-col justify-between py-2">
+                          <div>
+                            <div className="flex justify-between items-start mb-4">
+                                <h3 className="text-2xl font-black uppercase tracking-tighter text-black">{c.name}</h3>
+                                <div className="flex gap-2">
+                                  <button onClick={() => handleOpenCategoryModal(c)} className="p-2 text-gray-400 hover:text-black transition-colors"><Edit className="w-4 h-4" /></button>
+                                  <button onClick={() => handleDeleteCategory(c._id)} className="p-2 text-gray-400 hover:text-red-500 transition-colors"><Trash2 className="w-4 h-4" /></button>
+                                </div>
+                            </div>
+                            <p className="text-sm text-gray-400 font-serif italic mb-6 line-clamp-2">{c.description || "Archival collection curated for the modern collector."}</p>
+                          </div>
+                          <div className="flex items-center justify-between">
+                             <div className="px-4 py-2 bg-gray-50 rounded-full border border-gray-100 text-[10px] font-black uppercase tracking-widest text-gray-400">
+                                {c.itemCount || 0} Pieces
                              </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                             <span className={`text-[9px] font-black uppercase tracking-widest px-3 py-1 rounded-full border ${c.isActive ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : 'bg-gray-50 text-gray-300'}`}>
+                                {c.isActive ? 'Live' : 'Hidden'}
+                             </span>
+                          </div>
+                       </div>
+                    </div>
+                  ))}
                </div>
             </div>
           )}
 
           {activeTab === 'orders' && (
-            <div className="space-y-6">
-               <h2 className="text-2xl font-black">Live Orders</h2>
-               <div className="bg-white rounded-3xl border border-gray-100 overflow-hidden shadow-sm">
+            <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+               <h2 className="text-3xl font-black tracking-tighter uppercase">Live Orders</h2>
+               <div className="bg-white rounded-[2.5rem] border border-gray-100 overflow-hidden shadow-sm">
                   <table className="w-full text-left">
-                    <thead className="bg-gray-50 border-b border-gray-100">
+                    <thead className="bg-gray-50/50 border-b border-gray-100">
                       <tr>
-                        <th className="p-6 text-[10px] font-black uppercase text-gray-400">Order Ref</th>
-                        <th className="p-6 text-[10px] font-black uppercase text-gray-400">Customer</th>
-                        <th className="p-6 text-[10px] font-black uppercase text-gray-400">Status</th>
+                        <th className="p-6 text-[10px] font-black uppercase text-gray-400 tracking-[0.2em]">Reference</th>
+                        <th className="p-6 text-[10px] font-black uppercase text-gray-400 tracking-[0.2em]">Collector</th>
+                        <th className="p-6 text-[10px] font-black uppercase text-gray-400 tracking-[0.2em]">Total Amount</th>
+                        <th className="p-6 text-[10px] font-black uppercase text-gray-400 tracking-[0.2em]">Fulfillment</th>
                         <th className="p-6"></th>
                       </tr>
                     </thead>
-                    <tbody>
+                    <tbody className="divide-y divide-gray-50">
                        {orders.map(o => (
-                         <tr key={o._id} className="border-b last:border-0">
-                           <td className="p-6 font-mono text-xs">#{o._id.slice(-6).toUpperCase()}</td>
+                         <tr key={o._id} className="hover:bg-gray-50/30 transition-colors">
+                           <td className="p-6 font-mono text-[11px] font-bold text-gray-400 uppercase tracking-widest">#{o._id.slice(-6).toUpperCase()}</td>
                            <td className="p-6">
-                             <p className="font-bold">{o.userName}</p>
-                             <p className="text-[10px] text-gray-400">{o.userEmail}</p>
+                             <p className="font-black text-black text-sm uppercase tracking-tight">{o.userName}</p>
+                             <p className="text-[10px] text-gray-400 font-bold mt-0.5">{o.userEmail}</p>
                            </td>
+                           <td className="p-6 font-serif italic text-lg text-black">₹{o.totalAmount.toLocaleString()}</td>
                            <td className="p-6">
-                              <span className={`px-3 py-1 rounded-full text-[10px] font-black ${getStatusColor(o.orderStatus)}`}>{o.orderStatus}</span>
+                              <span className={`px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest border ${getStatusColor(o.orderStatus)}`}>{o.orderStatus}</span>
                            </td>
                            <td className="p-6 text-right">
                               <select 
                                 value={o.orderStatus}
                                 onChange={(e) => handleStatusUpdate(o._id, e.target.value, e)}
-                                className="text-xs font-bold border rounded-lg p-2 outline-none"
+                                className="text-[10px] font-black uppercase tracking-widest border border-gray-200 rounded-full px-4 py-2 bg-white outline-none focus:ring-2 focus:ring-black cursor-pointer transition-all appearance-none pr-8 relative text-center"
+                                style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' fill=\'none\' viewBox=\'0 0 24 24\' stroke=\'currentColor\'%3E%3Cpath stroke-linecap=\'round\' stroke-linejoin=\'round\' stroke-width=\'2\' d=\'M19 9l-7 7-7-7\' /%3E%3C/svg%3E")', backgroundRepeat: 'no-repeat', backgroundPosition: 'right 12px center', backgroundSize: '12px' }}
                               >
                                 <option value="PLACED">Placed</option>
                                 <option value="SHIPPED">Shipped</option>
@@ -449,47 +478,93 @@ const Admin = () => {
 
       {/* Product Modal */}
       {showProductModal && editingProduct && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/60 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-3xl w-full max-w-2xl overflow-hidden shadow-2xl border border-gray-100 flex flex-col max-h-[90vh]">
-            <div className="p-6 border-b flex justify-between items-center bg-gray-50">
-               <h2 className="font-black uppercase tracking-widest">{editingProduct._id ? 'Edit Item' : 'New Archive Entry'}</h2>
-               <button onClick={() => setShowProductModal(false)}><X /></button>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md p-4">
+          <div className="bg-white rounded-[3rem] w-full max-w-4xl overflow-hidden shadow-2xl border border-gray-100 flex flex-col max-h-[95vh] animate-in zoom-in-95 duration-300">
+            <div className="p-8 border-b flex justify-between items-center bg-gray-50/50">
+               <div>
+                  <h2 className="font-black uppercase tracking-[0.2em] text-black">Inventory Editor</h2>
+                  <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-1">Define piece metadata</p>
+               </div>
+               <button onClick={() => setShowProductModal(false)} className="w-10 h-10 rounded-full bg-white border border-gray-100 flex items-center justify-center hover:bg-black hover:text-white transition-all shadow-sm">
+                  <X className="w-5 h-5" />
+               </button>
             </div>
-            <form onSubmit={handleSaveProduct} className="p-8 space-y-6 overflow-y-auto">
-               <div className="grid grid-cols-2 gap-4">
+            <form onSubmit={handleSaveProduct} className="p-10 space-y-10 overflow-y-auto custom-scrollbar">
+               <div className="grid grid-cols-2 gap-10">
                   <div className="col-span-2">
-                    <label className="text-[10px] font-black uppercase text-gray-400">Name</label>
-                    <input required className="w-full border p-3 rounded-xl mt-1" value={editingProduct.name} onChange={e => setEditingProduct({...editingProduct, name: e.target.value})}/>
+                    <label className="text-[10px] font-black uppercase text-gray-400 tracking-[0.3em] ml-1">Archive Title</label>
+                    <input required className="w-full border-b border-gray-200 py-4 text-xl font-black uppercase tracking-tight outline-none focus:border-black transition-colors bg-transparent" value={editingProduct.name} onChange={e => setEditingProduct({...editingProduct, name: e.target.value})} placeholder="e.g. 1996 OG Nike Windbreaker"/>
                   </div>
+                  
                   <div>
-                    <label className="text-[10px] font-black uppercase text-gray-400">Price (INR)</label>
-                    <input type="number" required className="w-full border p-3 rounded-xl mt-1" value={editingProduct.price} onChange={e => setEditingProduct({...editingProduct, price: Number(e.target.value)})}/>
+                    <label className="text-[10px] font-black uppercase text-gray-400 tracking-[0.3em] ml-1">Valuation (INR)</label>
+                    <input type="number" required className="w-full border-b border-gray-200 py-4 text-xl font-serif italic outline-none focus:border-black transition-colors bg-transparent" value={editingProduct.price} onChange={e => setEditingProduct({...editingProduct, price: Number(e.target.value)})}/>
                   </div>
+
                   <div>
-                    <label className="text-[10px] font-black uppercase text-gray-400">Stock</label>
-                    <input type="number" required className="w-full border p-3 rounded-xl mt-1" value={editingProduct.stock} onChange={e => setEditingProduct({...editingProduct, stock: Number(e.target.value)})}/>
+                    <label className="text-[10px] font-black uppercase text-gray-400 tracking-[0.3em] ml-1">Stock Level</label>
+                    <input type="number" required className="w-full border-b border-gray-200 py-4 text-xl font-black outline-none focus:border-black transition-colors bg-transparent" value={editingProduct.stock} onChange={e => setEditingProduct({...editingProduct, stock: Number(e.target.value)})}/>
                   </div>
+
                   <div className="col-span-2">
-                    <label className="text-[10px] font-black uppercase text-gray-400">Images (One URL per line)</label>
-                    <textarea 
-                      rows={3}
-                      className="w-full border p-3 rounded-xl mt-1 font-mono text-xs" 
-                      value={editingProduct.images?.join('\n')} 
-                      onChange={e => setEditingProduct({...editingProduct, images: e.target.value.split('\n')})}
-                      placeholder="https://image1.jpg&#10;https://image2.jpg"
-                    />
+                    <label className="text-[10px] font-black uppercase text-gray-400 tracking-[0.3em] ml-1">Archive Series (Category)</label>
+                    <select 
+                      className="w-full border-b border-gray-200 py-4 text-sm font-black uppercase tracking-widest outline-none focus:border-black transition-colors bg-transparent appearance-none"
+                      value={editingProduct.category}
+                      onChange={e => setEditingProduct({...editingProduct, category: e.target.value})}
+                    >
+                      {categories.map(c => <option key={c._id} value={c.name}>{c.name}</option>)}
+                      <option value="General">General Archive</option>
+                    </select>
                   </div>
+
+                  <div className="col-span-2 bg-gray-50/50 p-8 rounded-[2rem] border border-gray-100">
+                    <div className="flex justify-between items-center mb-6">
+                        <label className="text-[10px] font-black uppercase text-gray-400 tracking-[0.3em]">Multi-Image Gallery</label>
+                        <button type="button" onClick={handleAddImageField} className="bg-black text-white px-5 py-2 rounded-full text-[9px] font-black uppercase tracking-widest flex items-center gap-2 hover:scale-105 transition-all">
+                            <Plus className="w-3 h-3" /> Add Image Slot
+                        </button>
+                    </div>
+                    
+                    <div className="space-y-4">
+                      {editingProduct.images?.map((url, index) => (
+                        <div key={index} className="flex gap-4 items-center">
+                           <div className="w-16 h-20 bg-white border border-gray-200 rounded-xl overflow-hidden flex-shrink-0 flex items-center justify-center">
+                              {url ? <img src={url} className="w-full h-full object-cover" /> : <ImageIcon className="w-5 h-5 text-gray-200" />}
+                           </div>
+                           <input 
+                            placeholder="Image Source URL" 
+                            className="flex-1 bg-white border border-gray-200 rounded-2xl px-6 py-4 text-xs font-mono outline-none focus:border-black focus:ring-4 focus:ring-gray-100 transition-all"
+                            value={url}
+                            onChange={(e) => handleUpdateImageField(index, e.target.value)}
+                           />
+                           <button type="button" onClick={() => handleRemoveImageField(index)} className="p-4 text-gray-300 hover:text-red-500 transition-colors">
+                              <Trash2 className="w-5 h-5" />
+                           </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
                   <div className="col-span-2">
-                    <label className="text-[10px] font-black uppercase text-gray-400 flex justify-between items-center">
-                      Description
-                      <button type="button" onClick={handleAIGenerateDescription} className="text-primary font-bold hover:underline flex items-center gap-1"><Sparkles className="w-3 h-3" /> AI Generate</button>
-                    </label>
-                    <textarea className="w-full border p-3 rounded-xl mt-1" rows={3} value={editingProduct.description} onChange={e => setEditingProduct({...editingProduct, description: e.target.value})} />
+                    <div className="flex justify-between items-center mb-4">
+                        <label className="text-[10px] font-black uppercase text-gray-400 tracking-[0.3em] ml-1">Archive Narrative</label>
+                        <button type="button" onClick={handleAIGenerateDescription} disabled={isGeneratingAI} className="text-[10px] font-black uppercase text-black flex items-center gap-2 px-4 py-2 bg-gray-100 rounded-full hover:bg-black hover:text-white transition-all disabled:opacity-50">
+                            {isGeneratingAI ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3" />} AI Compose
+                        </button>
+                    </div>
+                    <textarea className="w-full border border-gray-200 p-8 rounded-[2rem] text-sm leading-relaxed text-gray-600 outline-none focus:border-black transition-colors bg-white resize-none" rows={4} value={editingProduct.description} onChange={e => setEditingProduct({...editingProduct, description: e.target.value})} placeholder="Describe the rarity, condition, and provenance of this piece..."/>
                   </div>
                </div>
-               <button type="submit" disabled={isSaving} className="w-full bg-black text-white py-4 rounded-xl font-bold uppercase tracking-widest disabled:opacity-50">
-                  {isSaving ? 'Syncing...' : 'Save Product'}
-               </button>
+
+               <div className="flex gap-6">
+                  <button type="button" onClick={() => setShowProductModal(false)} className="flex-1 py-5 border border-gray-200 rounded-full font-black text-[10px] uppercase tracking-[0.3em] text-gray-400 hover:text-black transition-colors">
+                    Cancel
+                  </button>
+                  <button type="submit" disabled={isSaving} className="flex-1 bg-black text-white py-5 rounded-full font-black text-[10px] uppercase tracking-[0.3em] hover:scale-[1.02] transition-all shadow-2xl disabled:opacity-50">
+                    {isSaving ? 'Updating Database...' : 'Finalize Archive Entry'}
+                  </button>
+               </div>
             </form>
           </div>
         </div>
@@ -497,24 +572,52 @@ const Admin = () => {
 
       {/* Category Modal */}
       {showCategoryModal && editingCategory && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/60 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-3xl w-full max-w-md overflow-hidden shadow-2xl border border-gray-100">
-            <div className="p-6 border-b flex justify-between items-center bg-gray-50">
-               <h2 className="font-black uppercase tracking-widest">{editingCategory._id ? 'Edit Category' : 'New Collection'}</h2>
-               <button onClick={() => setShowCategoryModal(false)}><X /></button>
-            </div>
-            <form onSubmit={handleSaveCategory} className="p-8 space-y-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md p-4">
+          <div className="bg-white rounded-[3rem] w-full max-w-lg overflow-hidden shadow-2xl border border-gray-100 animate-in zoom-in-95 duration-300">
+            <div className="p-8 border-b flex justify-between items-center bg-gray-50/50">
                <div>
-                  <label className="text-[10px] font-black uppercase text-gray-400">Title</label>
-                  <input required className="w-full border p-3 rounded-xl mt-1" value={editingCategory.name} onChange={e => setEditingCategory({...editingCategory, name: e.target.value})}/>
+                  <h2 className="font-black uppercase tracking-[0.2em] text-black">Collection Editor</h2>
+                  <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-1">Define drop parameters</p>
                </div>
-               <div>
-                  <label className="text-[10px] font-black uppercase text-gray-400">Banner URL</label>
-                  <input required className="w-full border p-3 rounded-xl mt-1" value={editingCategory.bannerImage} onChange={e => setEditingCategory({...editingCategory, bannerImage: e.target.value})}/>
-               </div>
-               <button type="submit" disabled={isSavingCategory} className="w-full bg-black text-white py-4 rounded-xl font-bold uppercase tracking-widest disabled:opacity-50">
-                  {isSavingCategory ? 'Saving...' : 'Save Category'}
+               <button onClick={() => setShowCategoryModal(false)} className="w-10 h-10 rounded-full bg-white border border-gray-100 flex items-center justify-center hover:bg-black hover:text-white transition-all shadow-sm">
+                  <X className="w-5 h-5" />
                </button>
+            </div>
+            <form onSubmit={handleSaveCategory} className="p-10 space-y-8">
+               <div className="space-y-6">
+                  <div>
+                    <label className="text-[10px] font-black uppercase text-gray-400 tracking-[0.3em] ml-1">Series Name</label>
+                    <input required className="w-full border-b border-gray-200 py-4 text-xl font-black uppercase tracking-tight outline-none focus:border-black transition-colors bg-transparent" value={editingCategory.name} onChange={e => setEditingCategory({...editingCategory, name: e.target.value})} placeholder="e.g. Leather Series"/>
+                  </div>
+                  
+                  <div>
+                    <label className="text-[10px] font-black uppercase text-gray-400 tracking-[0.3em] ml-1">Banner Visual (URL)</label>
+                    <div className="flex gap-4 mt-2">
+                        <div className="w-16 h-16 rounded-2xl bg-gray-100 overflow-hidden border border-gray-100 flex-shrink-0">
+                            {editingCategory.bannerImage ? <img src={editingCategory.bannerImage} className="w-full h-full object-cover" /> : <ImageIcon className="w-5 h-5 text-gray-300" />}
+                        </div>
+                        <input required className="flex-1 border-b border-gray-200 py-4 text-xs font-mono outline-none focus:border-black transition-colors bg-transparent" value={editingCategory.bannerImage} onChange={e => setEditingCategory({...editingCategory, bannerImage: e.target.value})} placeholder="https://source.unsplash.com/..."/>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="text-[10px] font-black uppercase text-gray-400 tracking-[0.3em] ml-1">Visibility Status</label>
+                    <select 
+                        className="w-full border-b border-gray-200 py-4 text-[10px] font-black uppercase tracking-widest outline-none focus:border-black transition-colors bg-transparent appearance-none"
+                        value={editingCategory.isActive ? 'true' : 'false'}
+                        onChange={e => setEditingCategory({...editingCategory, isActive: e.target.value === 'true'})}
+                    >
+                        <option value="true">Live Archive</option>
+                        <option value="false">Private Archive</option>
+                    </select>
+                  </div>
+               </div>
+
+               <div className="flex gap-4 pt-4">
+                  <button type="submit" disabled={isSavingCategory} className="flex-1 bg-black text-white py-5 rounded-full font-black text-[10px] uppercase tracking-[0.3em] hover:scale-[1.02] transition-all shadow-2xl disabled:opacity-50">
+                    {isSavingCategory ? 'Saving Changes...' : 'Save Collection'}
+                  </button>
+               </div>
             </form>
           </div>
         </div>
