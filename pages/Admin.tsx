@@ -355,7 +355,7 @@ const Admin = () => {
                           <td className="p-6">
                             <div className="flex items-center gap-5">
                               <div className="w-14 h-18 bg-gray-100 rounded-xl overflow-hidden border border-gray-100 flex-shrink-0">
-                                <img src={p.images[0]} className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-500" alt={p.name} />
+                                <img src={p.images?.[0] || "https://images.unsplash.com/photo-1550614000-4b95d415d86c?auto=format&fit=crop&w=1200&q=80"} className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-500" alt={p.name} />
                               </div>
                               <div>
                                 <p className="font-black text-black text-sm uppercase tracking-tight">{p.name}</p>
@@ -400,7 +400,7 @@ const Admin = () => {
                   {categories.map(c => (
                     <div key={c._id} className="bg-white rounded-[2.5rem] border border-gray-100 p-8 flex flex-col md:flex-row gap-8 hover:shadow-2xl transition-all duration-700 group">
                        <div className="w-full md:w-48 aspect-square bg-gray-100 rounded-3xl overflow-hidden border border-gray-100 flex-shrink-0">
-                          <img src={c.bannerImage} className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700" alt={c.name} />
+                          <img src={c.bannerImage || "https://images.unsplash.com/photo-1469334031218-e382a71b716b?auto=format&fit=crop&w=1200&q=80"} className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700" alt={c.name} />
                        </div>
                        <div className="flex-1 flex flex-col justify-between py-2">
                           <div>

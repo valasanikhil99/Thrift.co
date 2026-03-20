@@ -5,7 +5,7 @@ import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { createRazorpayOrder, verifyAndCreateOrder } from '../services/api';
 import { ShippingAddress } from '../types';
-import { CURRENCY, COMPANY_NAME } from '../utils/constants';
+import { CURRENCY, COMPANY_NAME, USE_MOCK_API, RAZORPAY_KEY_ID } from '../utils/constants';
 import { ShieldCheck, Smartphone } from 'lucide-react';
 
 declare global {
@@ -64,21 +64,20 @@ const Checkout = () => {
       const orderData = await createRazorpayOrder(items);
       
       const options: any = {
-        key: orderData.keyId, // USE KEY FROM BACKEND RESPONSE
+        key: USE_MOCK_API ? RAZORPAY_KEY_ID : orderData.keyId, // USE KEY FROM BACKEND RESPONSE OR MOCK
         amount: orderData.amount, 
         currency: CURRENCY,
         name: COMPANY_NAME,
         description: `Order #${orderData.id.slice(-6)}`,
-        order_id: orderData.id, // Critical for binding payment to order
         
         handler: async function (response: any) {
           try {
             // 2. Verify & Create Order
             await verifyAndCreateOrder(
               {
-                razorpay_order_id: response.razorpay_order_id,
-                razorpay_payment_id: response.razorpay_payment_id,
-                razorpay_signature: response.razorpay_signature
+                razorpay_order_id: response.razorpay_order_id || `mock_order_${Date.now()}`,
+                razorpay_payment_id: response.razorpay_payment_id || `mock_payment_${Date.now()}`,
+                razorpay_signature: response.razorpay_signature || 'mock_signature'
               },
               {
                 userId: user._id,
@@ -115,6 +114,10 @@ const Checkout = () => {
           }
         }
       };
+
+      if (!USE_MOCK_API) {
+        options.order_id = orderData.id; // Critical for binding payment to order, omit in mock
+      }
 
       const rzp1 = new window.Razorpay(options);
       rzp1.on('payment.failed', function (response: any){

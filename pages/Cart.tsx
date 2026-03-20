@@ -31,7 +31,7 @@ const Cart = () => {
             {items.map((item) => (
               <div key={`${item.productId}-${item.size}`} className="flex gap-6 pb-8 border-b border-gray-100 last:border-0">
                 <div className="w-32 aspect-[3/4] bg-gray-50 rounded-xl overflow-hidden flex-shrink-0 border border-gray-100">
-                  <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
+                  <img src={item.image || "https://images.unsplash.com/photo-1550614000-4b95d415d86c?auto=format&fit=crop&w=1200&q=80"} alt={item.name} className="w-full h-full object-cover" />
                 </div>
                 
                 <div className="flex-1 flex flex-col justify-between py-1">

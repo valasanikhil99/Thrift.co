@@ -33,64 +33,64 @@ const Navbar = () => {
         <div className="flex justify-between items-center h-16">
           
           <div className="flex items-center gap-12">
-            <Link to="/" className={`text-2xl font-black tracking-tighter hover:opacity-80 transition-opacity ${scrolled || !isHome ? 'text-black' : 'text-white'}`}>
+            <Link to="/" className={`text-2xl font-black tracking-tighter hover:opacity-80 transition-opacity text-black`}>
               THRIFT<span className="font-serif italic font-normal">.CO</span>
             </Link>
             
             <div className="hidden lg:flex items-center gap-8">
               {['New Drops', 'The Archive', 'Series', 'Journal'].map(link => (
-                <Link key={link} to="/" className={`text-[10px] font-bold uppercase tracking-[0.25em] relative group transition-colors ${scrolled || !isHome ? 'text-gray-500 hover:text-black' : 'text-white/70 hover:text-white'}`}>
+                <Link key={link} to="/" className={`text-[10px] font-bold uppercase tracking-[0.25em] relative group transition-colors text-gray-500 hover:text-black`}>
                   {link}
-                  <span className={`absolute -bottom-1 left-0 w-0 h-px transition-all duration-300 group-hover:w-full ${scrolled || !isHome ? 'bg-black' : 'bg-white'}`}></span>
+                  <span className={`absolute -bottom-1 left-0 w-0 h-px transition-all duration-300 group-hover:w-full bg-black`}></span>
                 </Link>
               ))}
             </div>
           </div>
           
           <div className="flex items-center gap-6">
-            <div className={`hidden md:flex items-center transition-colors rounded-full px-4 py-2 border w-64 ${scrolled || !isHome ? 'bg-gray-100/50 border-transparent hover:bg-white hover:border-gray-200 focus-within:bg-white focus-within:border-black' : 'bg-white/10 border-white/10 hover:bg-white/20 text-white'}`}>
-              <Search className={`w-3.5 h-3.5 ${scrolled || !isHome ? 'text-gray-400' : 'text-white/70'}`} />
+            <div className={`hidden md:flex items-center transition-colors rounded-full px-4 py-2 border w-64 bg-gray-100/50 border-transparent hover:bg-white hover:border-gray-200 focus-within:bg-white focus-within:border-black`}>
+              <Search className={`w-3.5 h-3.5 text-gray-400`} />
               <input 
                 placeholder="SEARCH ARCHIVES" 
                 aria-label="Search"
-                className={`bg-transparent border-none outline-none text-[10px] font-bold uppercase tracking-widest px-3 w-full placeholder:text-current opacity-70 focus:opacity-100 ${scrolled || !isHome ? 'text-black' : 'text-white'}`}
+                className={`bg-transparent border-none outline-none text-[10px] font-bold uppercase tracking-widest px-3 w-full placeholder:text-current opacity-70 focus:opacity-100 text-black`}
               />
             </div>
 
             <div className="flex items-center gap-6">
               {user?.role === 'ADMIN' && (
-                <Link to="/admin" className={`hidden lg:flex transition-colors items-center gap-1.5 text-[10px] font-black uppercase tracking-widest ${scrolled || !isHome ? 'text-gray-500 hover:text-black' : 'text-white/70 hover:text-white'}`}>
+                <Link to="/admin" className={`hidden lg:flex transition-colors items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-gray-500 hover:text-black`}>
                   <ShieldCheck className="w-4 h-4" /> Admin
                 </Link>
               )}
 
-              <Link to="/cart" aria-label="Shopping Cart" className={`relative transition-colors p-1 ${scrolled || !isHome ? 'text-black hover:opacity-70' : 'text-white hover:opacity-70'}`}>
+              <Link to="/cart" aria-label="Shopping Cart" className={`relative transition-colors p-1 text-black hover:opacity-70`}>
                 <ShoppingBag className="w-5 h-5 stroke-[1.5]" />
                 {cartCount > 0 && (
-                  <span className={`absolute -top-1 -right-1 text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center ${scrolled || !isHome ? 'bg-black text-white' : 'bg-white text-black'}`}>
+                  <span className={`absolute -top-1 -right-1 text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center bg-black text-white`}>
                     {cartCount}
                   </span>
                 )}
               </Link>
 
               {user ? (
-                <div className={`flex items-center gap-6 pl-6 border-l ${scrolled || !isHome ? 'border-gray-200' : 'border-white/20'}`}>
-                  <Link to="/orders" aria-label="My Orders" className={`transition-colors ${scrolled || !isHome ? 'text-gray-500 hover:text-black' : 'text-white/70 hover:text-white'}`} title="My Orders">
+                <div className={`flex items-center gap-6 pl-6 border-l border-gray-200`}>
+                  <Link to="/orders" aria-label="My Orders" className={`transition-colors text-gray-500 hover:text-black`} title="My Orders">
                     <Package className="w-5 h-5 stroke-[1.5]" />
                   </Link>
-                  <button onClick={handleLogout} aria-label="Logout" className={`transition-colors ${scrolled || !isHome ? 'text-gray-500 hover:text-red-500' : 'text-white/70 hover:text-red-400'}`} title="Logout">
+                  <button onClick={handleLogout} aria-label="Logout" className={`transition-colors text-gray-500 hover:text-red-500`} title="Logout">
                     <LogOut className="w-5 h-5 stroke-[1.5]" />
                   </button>
                 </div>
               ) : (
-                <Link to="/login" className={`flex items-center gap-2 px-6 py-2.5 rounded-full text-[10px] font-black uppercase tracking-[0.2em] transition-all duration-300 hover:scale-105 ${scrolled || !isHome ? 'bg-black text-white hover:bg-gray-800' : 'bg-white text-black hover:bg-gray-200'}`}>
+                <Link to="/login" className={`flex items-center gap-2 px-6 py-2.5 rounded-full text-[10px] font-black uppercase tracking-[0.2em] transition-all duration-300 hover:scale-105 bg-black text-white hover:bg-gray-800`}>
                    Sign In
                 </Link>
               )}
             </div>
             
             <button 
-              className={`lg:hidden p-2 ${scrolled || !isHome ? 'text-black' : 'text-white'}`} 
+              className={`lg:hidden p-2 text-black`} 
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               aria-label={mobileMenuOpen ? "Close Menu" : "Open Menu"}
             >
