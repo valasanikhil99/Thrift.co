@@ -39,10 +39,17 @@ export const fetchProductById = async (id: string): Promise<Product | undefined>
 
 export const adminSaveProduct = async (product: Partial<Product>): Promise<Product> => {
     if (USE_MOCK_API) {
-      const newProduct = { ...product, _id: product._id || `mock_prod_${Date.now()}` } as Product;
-      if (product._id) {
-        const index = mockProducts.findIndex(p => p._id === product._id);
-        if (index !== -1) mockProducts[index] = newProduct;
+      const _id = product._id || `mock_prod_${Date.now()}`;
+      const newProduct = { 
+        ...product, 
+        _id,
+        createdAt: product.createdAt || new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      } as Product;
+      
+      const index = mockProducts.findIndex(p => p._id === _id);
+      if (index !== -1) {
+        mockProducts[index] = newProduct;
       } else {
         mockProducts.push(newProduct);
       }
@@ -76,10 +83,17 @@ export const fetchCategories = async (): Promise<Category[]> => {
 
 export const adminSaveCategory = async (category: Partial<Category>): Promise<Category> => {
   if (USE_MOCK_API) {
-    const newCategory = { ...category, _id: category._id || `mock_cat_${Date.now()}` } as Category;
-    if (category._id) {
-      const index = mockCategories.findIndex(c => c._id === category._id);
-      if (index !== -1) mockCategories[index] = newCategory;
+    const _id = category._id || `mock_cat_${Date.now()}`;
+    const newCategory = { 
+      ...category, 
+      _id,
+      createdAt: category.createdAt || new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    } as Category;
+    
+    const index = mockCategories.findIndex(c => c._id === _id);
+    if (index !== -1) {
+      mockCategories[index] = newCategory;
     } else {
       mockCategories.push(newCategory);
     }
