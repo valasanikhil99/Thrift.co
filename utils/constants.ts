@@ -1,6 +1,6 @@
 
 // Configuration Constants
-export const USE_MOCK_API = true;
+export const USE_MOCK_API = false;
 
 // Backend API URL
 export const API_BASE_URL = (import.meta as any).env?.VITE_API_URL || '/api';

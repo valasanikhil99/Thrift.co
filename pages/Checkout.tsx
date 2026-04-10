@@ -134,7 +134,14 @@ const Checkout = () => {
   };
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-10">
+    <div className="max-w-4xl mx-auto px-4 py-10 relative">
+      {loading && (
+        <div className="fixed inset-0 bg-white/80 backdrop-blur-sm z-50 flex flex-col items-center justify-center">
+          <div className="w-12 h-12 border-4 border-black border-t-transparent rounded-full animate-spin mb-4"></div>
+          <p className="font-black uppercase tracking-widest text-sm">Processing Secure Payment</p>
+          <p className="text-[10px] text-gray-400 mt-2">Do not refresh or close this window</p>
+        </div>
+      )}
       <h1 className="text-3xl font-bold mb-8 text-center uppercase tracking-tighter">Secure Checkout</h1>
       
       <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
@@ -180,7 +187,12 @@ const Checkout = () => {
             <div className="space-y-4 max-h-96 overflow-y-auto pr-2 mb-6 custom-scrollbar">
               {items.map(item => (
                 <div key={item.productId + item.size} className="flex gap-4 bg-white p-3 rounded-xl border border-gray-100">
-                  <img src={item.image} className="w-14 h-16 object-cover rounded-lg" alt={item.name}/>
+                  <img 
+                    src={item.image} 
+                    className="w-14 h-16 object-cover rounded-lg" 
+                    alt={item.name}
+                    referrerPolicy="no-referrer"
+                  />
                   <div>
                     <p className="font-bold text-sm text-gray-900 line-clamp-1">{item.name}</p>
                     <p className="text-[10px] font-black uppercase text-gray-400 mt-1">Size: {item.size} | Qty: {item.quantity}</p>
