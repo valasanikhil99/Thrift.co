@@ -21,8 +21,8 @@ import { protect, admin } from './middleware/authMiddleware';
 dotenv.config();
 
 // --- 1. Environment Validation ---
-if (!process.env.MONGO_URI || !process.env.RAZORPAY_KEY_SECRET || !process.env.RAZORPAY_KEY_ID) {
-  console.error("FATAL: Missing critical environment variables (MONGO_URI, RAZORPAY_KEY_SECRET, or RAZORPAY_KEY_ID).");
+if (!process.env.MONGO_URI || !process.env.RAZORPAY_KEY_SECRET || !process.env.RAZORPAY_KEY_ID || !process.env.JWT_SECRET) {
+  console.error("FATAL: Missing critical environment variables (MONGO_URI, RAZORPAY_KEY_SECRET, RAZORPAY_KEY_ID, or JWT_SECRET).");
   (process as any).exit(1);
 }
 
