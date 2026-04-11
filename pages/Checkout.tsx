@@ -5,7 +5,7 @@ import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { createRazorpayOrder, verifyAndCreateOrder } from '../services/api';
 import { ShippingAddress } from '../types';
-import { CURRENCY, COMPANY_NAME, USE_MOCK_API, RAZORPAY_KEY_ID } from '../utils/constants';
+import { CURRENCY, COMPANY_NAME } from '../utils/constants';
 import { ShieldCheck, Smartphone } from 'lucide-react';
 
 declare global {
@@ -64,20 +64,21 @@ const Checkout = () => {
       const orderData = await createRazorpayOrder(items);
       
       const options: any = {
-        key: USE_MOCK_API ? RAZORPAY_KEY_ID : orderData.keyId, // USE KEY FROM BACKEND RESPONSE OR MOCK
+        key: orderData.keyId, // USE KEY FROM BACKEND RESPONSE
         amount: orderData.amount, 
         currency: CURRENCY,
         name: COMPANY_NAME,
         description: `Order #${orderData.id.slice(-6)}`,
+        order_id: orderData.id, // Critical for binding payment to order
         
         handler: async function (response: any) {
           try {
             // 2. Verify & Create Order
             await verifyAndCreateOrder(
               {
-                razorpay_order_id: response.razorpay_order_id || `mock_order_${Date.now()}`,
-                razorpay_payment_id: response.razorpay_payment_id || `mock_payment_${Date.now()}`,
-                razorpay_signature: response.razorpay_signature || 'mock_signature'
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature
               },
               {
                 userId: user._id,
@@ -115,10 +116,6 @@ const Checkout = () => {
         }
       };
 
-      if (!USE_MOCK_API) {
-        options.order_id = orderData.id; // Critical for binding payment to order, omit in mock
-      }
-
       const rzp1 = new window.Razorpay(options);
       rzp1.on('payment.failed', function (response: any){
           alert(`Payment Failed: ${response.error.description}`);
@@ -134,14 +131,7 @@ const Checkout = () => {
   };
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-10 relative">
-      {loading && (
-        <div className="fixed inset-0 bg-white/80 backdrop-blur-sm z-50 flex flex-col items-center justify-center">
-          <div className="w-12 h-12 border-4 border-black border-t-transparent rounded-full animate-spin mb-4"></div>
-          <p className="font-black uppercase tracking-widest text-sm">Processing Secure Payment</p>
-          <p className="text-[10px] text-gray-400 mt-2">Do not refresh or close this window</p>
-        </div>
-      )}
+    <div className="max-w-4xl mx-auto px-4 py-10">
       <h1 className="text-3xl font-bold mb-8 text-center uppercase tracking-tighter">Secure Checkout</h1>
       
       <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
@@ -187,12 +177,7 @@ const Checkout = () => {
             <div className="space-y-4 max-h-96 overflow-y-auto pr-2 mb-6 custom-scrollbar">
               {items.map(item => (
                 <div key={item.productId + item.size} className="flex gap-4 bg-white p-3 rounded-xl border border-gray-100">
-                  <img 
-                    src={item.image} 
-                    className="w-14 h-16 object-cover rounded-lg" 
-                    alt={item.name}
-                    referrerPolicy="no-referrer"
-                  />
+                  <img src={item.image} className="w-14 h-16 object-cover rounded-lg" alt={item.name}/>
                   <div>
                     <p className="font-bold text-sm text-gray-900 line-clamp-1">{item.name}</p>
                     <p className="text-[10px] font-black uppercase text-gray-400 mt-1">Size: {item.size} | Qty: {item.quantity}</p>

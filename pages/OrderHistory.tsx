@@ -197,7 +197,7 @@ const OrderHistory = () => {
                     {order.items.map((item, idx) => (
                       <div key={idx} className="flex items-center gap-4 bg-white p-4 rounded-2xl border border-gray-100 shadow-sm group">
                         <div className="h-20 w-16 bg-gray-100 rounded-xl overflow-hidden flex-shrink-0 border border-gray-100">
-                           <img src={item.image || "https://images.unsplash.com/photo-1550614000-4b95d415d86c?auto=format&fit=crop&w=1200&q=80"} alt={item.name} className="h-full w-full object-cover group-hover:scale-110 transition duration-500" />
+                           <img src={item.image} alt={item.name} className="h-full w-full object-cover group-hover:scale-110 transition duration-500" />
                         </div>
                         <div className="flex-1">
                           <p className="font-bold text-gray-900 text-sm mb-1">{item.name}</p>

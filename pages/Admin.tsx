@@ -30,22 +30,18 @@ import {
   Image as ImageIcon,
   Loader2,
   UserPlus,
-  Layers,
-  RefreshCw
+  Layers
 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
 
 type AdminTab = 'overview' | 'products' | 'orders' | 'categories' | 'users' | 'settings';
 
 const Admin = () => {
-  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
   const [orders, setOrders] = useState<Order[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [users, setUsers] = useState<User[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
-  const [isRefreshing, setIsRefreshing] = useState(false);
   
   // Product Form Modal State
   const [showProductModal, setShowProductModal] = useState(false);
@@ -67,9 +63,8 @@ const Admin = () => {
     loadInitialData();
   }, []);
 
-  const loadInitialData = async (silent = false) => {
-    if (!silent) setLoading(true);
-    else setIsRefreshing(true);
+  const loadInitialData = async () => {
+    setLoading(true);
     try {
       const [orderData, prodData, catData, userData] = await Promise.all([
         fetchAllOrders(),
@@ -89,7 +84,6 @@ const Admin = () => {
       console.error(err);
     } finally {
       setLoading(false);
-      setIsRefreshing(false);
     }
   };
 
@@ -140,13 +134,11 @@ const Admin = () => {
       name: '',
       price: 0,
       stock: 0,
-      category: categories[0]?.name || 'General',
+      category: categories[0]?.name || 'Uncategorized',
       description: '',
       sizes: ['M', 'L', 'XL'],
       images: [''],
-      status: 'ACTIVE',
-      isNewArrival: true,
-      isBestSeller: false
+      status: 'ACTIVE'
     });
     setShowProductModal(true);
   };
@@ -168,7 +160,7 @@ const Admin = () => {
         ...editingProduct,
         images: cleanedImages
       });
-      loadInitialData(true);
+      loadInitialData();
       setShowProductModal(false);
     } catch (err) {
       alert('Failed to save product');
@@ -203,7 +195,7 @@ const Admin = () => {
     setIsSavingCategory(true);
     try {
       await adminSaveCategory(editingCategory);
-      loadInitialData(true);
+      loadInitialData();
       setShowCategoryModal(false);
     } catch (err: any) {
       alert(err.response?.data?.message || 'Failed to save category');
@@ -307,28 +299,10 @@ const Admin = () => {
             <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest">Archive Management</p>
           </div>
           <div className="flex items-center gap-4">
-             {isRefreshing && (
-               <div className="flex items-center gap-2 mr-4">
-                 <div className="w-1.5 h-1.5 bg-black rounded-full animate-ping" />
-                 <span className="text-[10px] font-black uppercase tracking-widest text-gray-400">Syncing...</span>
-               </div>
-             )}
              <div className="relative group">
                 <Search className="w-3 h-3 absolute left-4 top-1/2 -translate-y-1/2 text-gray-300" />
                 <input placeholder="Search Database..." className="pl-10 pr-6 py-2.5 bg-gray-50 border border-transparent rounded-full text-[10px] font-bold uppercase tracking-widest focus:bg-white focus:border-gray-200 outline-none w-64 transition-all" />
              </div>
-             <button 
-               onClick={() => loadInitialData()}
-               className={`p-2.5 hover:bg-gray-100 rounded-full transition-all group ${isRefreshing ? 'bg-gray-50' : ''}`}
-             >
-               <RefreshCw className={`w-4 h-4 text-gray-400 group-hover:text-black transition-all ${isRefreshing ? 'animate-spin text-black' : ''}`} />
-             </button>
-             <button 
-               onClick={() => navigate('/')}
-               className="p-2.5 hover:bg-gray-100 rounded-full transition-all group"
-             >
-               <X className="w-4 h-4 text-gray-400 group-hover:text-black transition-all" />
-             </button>
           </div>
         </header>
 
@@ -381,16 +355,10 @@ const Admin = () => {
                           <td className="p-6">
                             <div className="flex items-center gap-5">
                               <div className="w-14 h-18 bg-gray-100 rounded-xl overflow-hidden border border-gray-100 flex-shrink-0">
-                                <img src={p.images?.[0] || "https://images.unsplash.com/photo-1550614000-4b95d415d86c?auto=format&fit=crop&w=1200&q=80"} className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-500" alt={p.name} />
+                                <img src={p.images[0]} className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-500" alt={p.name} />
                               </div>
                               <div>
-                                <div className="flex items-center gap-2">
-                                  <p className="font-black text-black text-sm uppercase tracking-tight">{p.name}</p>
-                                  <div className="flex gap-1">
-                                    {p.isNewArrival && <span className="px-1.5 py-0.5 bg-emerald-500 text-[8px] font-black text-white rounded uppercase tracking-tighter">New</span>}
-                                    {p.isBestSeller && <span className="px-1.5 py-0.5 bg-amber-500 text-[8px] font-black text-white rounded uppercase tracking-tighter">Best</span>}
-                                  </div>
-                                </div>
+                                <p className="font-black text-black text-sm uppercase tracking-tight">{p.name}</p>
                                 <p className="text-[10px] font-mono text-gray-400 mt-1 uppercase">ID: {p._id.slice(-6)}</p>
                               </div>
                             </div>
@@ -432,7 +400,7 @@ const Admin = () => {
                   {categories.map(c => (
                     <div key={c._id} className="bg-white rounded-[2.5rem] border border-gray-100 p-8 flex flex-col md:flex-row gap-8 hover:shadow-2xl transition-all duration-700 group">
                        <div className="w-full md:w-48 aspect-square bg-gray-100 rounded-3xl overflow-hidden border border-gray-100 flex-shrink-0">
-                          <img src={c.bannerImage || "https://images.unsplash.com/photo-1469334031218-e382a71b716b?auto=format&fit=crop&w=1200&q=80"} className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700" alt={c.name} />
+                          <img src={c.bannerImage} className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700" alt={c.name} />
                        </div>
                        <div className="flex-1 flex flex-col justify-between py-2">
                           <div>
@@ -541,41 +509,13 @@ const Admin = () => {
                   <div className="col-span-2">
                     <label className="text-[10px] font-black uppercase text-gray-400 tracking-[0.3em] ml-1">Archive Series (Category)</label>
                     <select 
-                      className="w-full border-b border-gray-200 py-4 text-sm font-black uppercase tracking-tight outline-none focus:border-black transition-colors bg-transparent appearance-none"
+                      className="w-full border-b border-gray-200 py-4 text-sm font-black uppercase tracking-widest outline-none focus:border-black transition-colors bg-transparent appearance-none"
                       value={editingProduct.category}
                       onChange={e => setEditingProduct({...editingProduct, category: e.target.value})}
                     >
                       {categories.map(c => <option key={c._id} value={c.name}>{c.name}</option>)}
                       <option value="General">General Archive</option>
                     </select>
-                  </div>
-
-                  <div className="col-span-2">
-                    <label className="text-[10px] font-black uppercase text-gray-400 tracking-[0.3em] ml-1">Available Sizes (Comma Separated)</label>
-                    <input 
-                      className="w-full border-b border-gray-200 py-4 text-sm font-black uppercase tracking-tight outline-none focus:border-black transition-colors bg-transparent" 
-                      value={editingProduct.sizes?.join(', ')} 
-                      onChange={e => setEditingProduct({...editingProduct, sizes: e.target.value.split(',').map(s => s.trim()).filter(s => s !== '')})} 
-                      placeholder="e.g. S, M, L, XL"
-                    />
-                  </div>
-
-                  <div className="flex gap-10 col-span-2">
-                    <label className="flex items-center gap-3 cursor-pointer group">
-                      <div className={`w-5 h-5 rounded border-2 flex items-center justify-center transition-all ${editingProduct.isNewArrival ? 'bg-black border-black' : 'border-gray-200 group-hover:border-black'}`}>
-                        {editingProduct.isNewArrival && <Plus className="w-3 h-3 text-white" />}
-                      </div>
-                      <input type="checkbox" className="hidden" checked={editingProduct.isNewArrival} onChange={e => setEditingProduct({...editingProduct, isNewArrival: e.target.checked})} />
-                      <span className="text-[10px] font-black uppercase tracking-widest text-gray-500">New Arrival</span>
-                    </label>
-
-                    <label className="flex items-center gap-3 cursor-pointer group">
-                      <div className={`w-5 h-5 rounded border-2 flex items-center justify-center transition-all ${editingProduct.isBestSeller ? 'bg-black border-black' : 'border-gray-200 group-hover:border-black'}`}>
-                        {editingProduct.isBestSeller && <Plus className="w-3 h-3 text-white" />}
-                      </div>
-                      <input type="checkbox" className="hidden" checked={editingProduct.isBestSeller} onChange={e => setEditingProduct({...editingProduct, isBestSeller: e.target.checked})} />
-                      <span className="text-[10px] font-black uppercase tracking-widest text-gray-500">Best Seller</span>
-                    </label>
                   </div>
 
                   <div className="col-span-2 bg-gray-50/50 p-8 rounded-[2rem] border border-gray-100">

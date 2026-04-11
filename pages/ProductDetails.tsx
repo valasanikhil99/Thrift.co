@@ -19,7 +19,7 @@ const ProductDetails = () => {
       fetchProductById(id).then((data) => {
         if (data) {
           setProduct(data);
-          setActiveImage(data.images?.[0] || 'https://images.unsplash.com/photo-1550614000-4b95d415d86c?auto=format&fit=crop&w=1200&q=80');
+          setActiveImage(data.images[0] || '');
           if (data.sizes.length > 0) setSelectedSize(data.sizes[0]);
         }
       });

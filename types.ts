@@ -15,8 +15,6 @@ export interface Category {
   bannerImage: string;
   itemCount: number;
   isActive: boolean;
-  createdAt?: string;
-  updatedAt?: string;
 }
 
 export interface Product {
@@ -32,8 +30,6 @@ export interface Product {
   isNewArrival?: boolean;
   isBestSeller?: boolean;
   status: 'ACTIVE' | 'DRAFT' | 'ARCHIVED';
-  createdAt?: string;
-  updatedAt?: string;
 }
 
 export interface CartItem {
