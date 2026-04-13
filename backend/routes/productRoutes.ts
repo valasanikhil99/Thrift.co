@@ -37,7 +37,7 @@ router.get('/:id', async (req, res) => {
 // @access  Private/Admin
 router.post('/', protect, admin, async (req: any, res: any) => {
   try {
-    const { name, price, description, category, stock, images, sizes } = req.body;
+    const { name, price, description, category, stock, images, sizes, status, isNewArrival, isBestSeller } = req.body;
     
     const product = new Product({
       name,
@@ -47,6 +47,9 @@ router.post('/', protect, admin, async (req: any, res: any) => {
       stock,
       images,
       sizes,
+      status,
+      isNewArrival,
+      isBestSeller,
       user: req.user._id // Track who created it
     });
 
@@ -73,6 +76,8 @@ router.put('/:id', protect, admin, async (req: any, res: any) => {
       product.images = req.body.images || product.images;
       product.status = req.body.status || product.status;
       product.sizes = req.body.sizes || product.sizes;
+      product.isNewArrival = req.body.isNewArrival !== undefined ? req.body.isNewArrival : product.isNewArrival;
+      product.isBestSeller = req.body.isBestSeller !== undefined ? req.body.isBestSeller : product.isBestSeller;
       
       // Ensure user is set (for legacy data or if somehow missing)
       if (!product.user) {

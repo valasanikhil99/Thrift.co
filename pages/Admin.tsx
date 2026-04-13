@@ -138,7 +138,9 @@ const Admin = () => {
       description: '',
       sizes: ['M', 'L', 'XL'],
       images: [''],
-      status: 'ACTIVE'
+      status: 'ACTIVE',
+      isNewArrival: false,
+      isBestSeller: false
     });
     setShowProductModal(true);
   };

@@ -1,10 +1,12 @@
 
 import express from 'express';
 import jwt from 'jsonwebtoken';
+import { OAuth2Client } from 'google-auth-library';
 import User from '../models/User';
 import { protect, admin } from '../middleware/authMiddleware';
 
 const router = express.Router();
+const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
 // Generate JWT
 const generateToken = (id: string, role: string) => {
@@ -161,6 +163,67 @@ router.post('/admin/login', async (req: any, res: any) => {
     }
   } catch (error) {
      res.status(500).json({ message: 'Server error' });
+  }
+});
+
+// @desc    Google Login
+// @route   POST /api/users/google
+router.post('/google', async (req: any, res: any) => {
+  const { token } = req.body;
+
+  try {
+    // For mock tokens during development
+    if (token.startsWith('mock_google_token_')) {
+      let user: any = await User.findOne({ email: 'mockuser@thrift.co' });
+      if (!user) {
+        user = await User.create({
+          name: 'Mock Google User',
+          email: 'mockuser@thrift.co',
+          password: Math.random().toString(36).slice(-8), // Random password
+        });
+      }
+      return res.json({
+        _id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        token: generateToken(user._id, user.role),
+      });
+    }
+
+    const ticket = await client.verifyIdToken({
+      idToken: token,
+      audience: process.env.GOOGLE_CLIENT_ID,
+    });
+
+    const payload = ticket.getPayload();
+    if (!payload || !payload.email) {
+      return res.status(400).json({ message: 'Invalid Google token' });
+    }
+
+    const { email, name, sub } = payload;
+    const normalizedEmail = email.toLowerCase().trim();
+
+    let user: any = await User.findOne({ email: normalizedEmail });
+
+    if (!user) {
+      user = await User.create({
+        name: name || 'Google User',
+        email: normalizedEmail,
+        password: sub, // Use Google ID as initial password (hashed in model)
+      });
+    }
+
+    res.json({
+      _id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      token: generateToken(user._id, user.role),
+    });
+  } catch (error: any) {
+    console.error('Google Auth Error:', error);
+    res.status(401).json({ message: 'Google authentication failed' });
   }
 });
 
