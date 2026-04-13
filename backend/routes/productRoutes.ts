@@ -73,6 +73,11 @@ router.put('/:id', protect, admin, async (req: any, res: any) => {
       product.images = req.body.images || product.images;
       product.status = req.body.status || product.status;
       product.sizes = req.body.sizes || product.sizes;
+      
+      // Ensure user is set (for legacy data or if somehow missing)
+      if (!product.user) {
+        product.user = req.user._id;
+      }
 
       const updatedProduct = await product.save();
       res.json(updatedProduct);

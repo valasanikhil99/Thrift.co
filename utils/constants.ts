@@ -6,7 +6,7 @@ export const USE_MOCK_API = false;
 // In production (Vercel), this should point to your Render backend.
 // In development, it usually points to localhost.
 // Fix: Cast import.meta to any to avoid "Property 'env' does not exist on type 'ImportMeta'" error
-export const API_BASE_URL = (import.meta as any).env.VITE_API_URL || 'https://thrift-co-1.onrender.com/api';
+export const API_BASE_URL = (import.meta as any).env.VITE_API_URL || '/api';
 
 // Razorpay Key ID (Public)
 // CRITICAL: This must match the account used by the Backend RAZORPAY_KEY_SECRET

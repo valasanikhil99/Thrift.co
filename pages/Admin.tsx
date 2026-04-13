@@ -162,8 +162,9 @@ const Admin = () => {
       });
       loadInitialData();
       setShowProductModal(false);
-    } catch (err) {
-      alert('Failed to save product');
+    } catch (err: any) {
+      const errorMsg = err.response?.data?.message || err.message || 'Failed to save product';
+      alert(`Save Error: ${errorMsg}`);
     } finally {
       setIsSaving(false);
     }
@@ -516,6 +517,50 @@ const Admin = () => {
                       {categories.map(c => <option key={c._id} value={c.name}>{c.name}</option>)}
                       <option value="General">General Archive</option>
                     </select>
+                  </div>
+
+                  <div className="col-span-2">
+                    <label className="text-[10px] font-black uppercase text-gray-400 tracking-[0.3em] ml-1">Available Sizes (Comma separated)</label>
+                    <input 
+                      className="w-full border-b border-gray-200 py-4 text-sm font-black uppercase tracking-widest outline-none focus:border-black transition-colors bg-transparent" 
+                      value={editingProduct.sizes?.join(', ')} 
+                      onChange={e => setEditingProduct({...editingProduct, sizes: e.target.value.split(',').map(s => s.trim()).filter(s => s !== '')})}
+                      placeholder="e.g. S, M, L, XL"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[10px] font-black uppercase text-gray-400 tracking-[0.3em] ml-1">Archive Status</label>
+                    <select 
+                      className="w-full border-b border-gray-200 py-4 text-sm font-black uppercase tracking-widest outline-none focus:border-black transition-colors bg-transparent appearance-none"
+                      value={editingProduct.status}
+                      onChange={e => setEditingProduct({...editingProduct, status: e.target.value as any})}
+                    >
+                      <option value="ACTIVE">Active</option>
+                      <option value="DRAFT">Draft</option>
+                      <option value="ARCHIVED">Archived</option>
+                    </select>
+                  </div>
+
+                  <div className="flex items-center gap-8 py-4">
+                    <label className="flex items-center gap-3 cursor-pointer group">
+                      <input 
+                        type="checkbox" 
+                        className="w-5 h-5 rounded border-gray-300 text-black focus:ring-black"
+                        checked={editingProduct.isNewArrival}
+                        onChange={e => setEditingProduct({...editingProduct, isNewArrival: e.target.checked})}
+                      />
+                      <span className="text-[10px] font-black uppercase tracking-widest text-gray-400 group-hover:text-black transition-colors">New Arrival</span>
+                    </label>
+                    <label className="flex items-center gap-3 cursor-pointer group">
+                      <input 
+                        type="checkbox" 
+                        className="w-5 h-5 rounded border-gray-300 text-black focus:ring-black"
+                        checked={editingProduct.isBestSeller}
+                        onChange={e => setEditingProduct({...editingProduct, isBestSeller: e.target.checked})}
+                      />
+                      <span className="text-[10px] font-black uppercase tracking-widest text-gray-400 group-hover:text-black transition-colors">Best Seller</span>
+                    </label>
                   </div>
 
                   <div className="col-span-2 bg-gray-50/50 p-8 rounded-[2rem] border border-gray-100">
